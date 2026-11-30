@@ -16,6 +16,10 @@ import {
 import { useMotionSettings } from '../motion/MotionProvider';
 import { cn } from '../../lib/utils/cn';
 import { syncClientRouteMeta } from '../../lib/seo/ogManager';
+import {
+  fetchApiJsonWithFallback,
+  getFallbackMonthlyReflection,
+} from '../../lib/api/publicFallback';
 
 interface MonthlyReflectionPageProps {
   month: number;
@@ -34,8 +38,9 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetch(`/api/public/reflections/${safeMonth}`)
-      .then((r) => r.json())
+    fetchApiJsonWithFallback(`/api/public/reflections/${safeMonth}`, () =>
+      getFallbackMonthlyReflection(safeMonth)
+    )
       .then((data) => {
         if (!active) return;
         setReflection(data.reflection || null);

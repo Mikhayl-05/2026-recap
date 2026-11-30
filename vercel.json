@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "dist/index.html"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.ts" },
+    { "source": "/robots.txt", "destination": "/api/index.ts" },
+    { "source": "/sitemap.xml", "destination": "/api/index.ts" },
+    { "source": "/calendar", "destination": "/api/index.ts" },
+    { "source": "/reflections/(.*)", "destination": "/api/index.ts" },
+    { "source": "/the-year", "destination": "/api/index.ts" },
+    { "source": "/s/(.*)", "destination": "/api/index.ts" },
+    { "source": "/admin", "destination": "/api/index.ts" },
+    { "source": "/admin/(.*)", "destination": "/api/index.ts" },
+    { "source": "/intro", "destination": "/api/index.ts" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

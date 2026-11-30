@@ -8,6 +8,7 @@ import { EditorialImage } from '../ui/EditorialImage';
 import { AmbientParticlesCanvas } from '../motion/AmbientParticlesCanvas';
 import { useMotionSettings } from '../motion/MotionProvider';
 import { setCachedSiteSettings, syncClientRouteMeta } from '../../lib/seo/ogManager';
+import { fetchApiJsonWithFallback, getFallbackOverview } from '../../lib/api/publicFallback';
 import {
   AnimatedCounter,
   BlurFadeReveal,
@@ -59,9 +60,8 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/public/overview')
-      .then((r) => r.json())
-      .then((json: OverviewPayload) => {
+    fetchApiJsonWithFallback<OverviewPayload>('/api/public/overview', getFallbackOverview)
+      .then((json) => {
         if (active) {
           setData(json);
           setLoading(false);
@@ -72,7 +72,11 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
         }
       })
       .catch(() => {
-        if (active) setLoading(false);
+        if (active) {
+          const fallback = getFallbackOverview();
+          setData(fallback);
+          setLoading(false);
+        }
       });
     return () => {
       active = false;

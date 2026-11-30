@@ -24,6 +24,7 @@ import {
 } from '../motion/InteractivePrimitives';
 import { cn } from '../../lib/utils/cn';
 import { syncClientRouteMeta } from '../../lib/seo/ogManager';
+import { fetchApiJsonWithFallback, getFallbackTheYear } from '../../lib/api/publicFallback';
 
 interface TheYearPayload {
   yearly: YearlyReflection | null;
@@ -49,16 +50,18 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
   const [activeChapterMonth, setActiveChapterMonth] = useState<number>(1);
 
   useEffect(() => {
-    fetch('/api/public/the-year')
-      .then((r) => r.json())
-      .then((json: TheYearPayload) => {
+    fetchApiJsonWithFallback<TheYearPayload>('/api/public/the-year', getFallbackTheYear)
+      .then((json) => {
         setData(json);
         syncClientRouteMeta({
           pathname: '/the-year',
           publicYearly: json.yearly,
         });
       })
-      .catch(() => {});
+      .catch(() => {
+        const fallback = getFallbackTheYear();
+        setData(fallback);
+      });
   }, []);
 
   useEffect(() => {

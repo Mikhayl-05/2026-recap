@@ -27,6 +27,7 @@ import { BlurFadeReveal, ScrambleText } from '../motion/TextChoreography';
 import { TiltSpotlightCard } from '../motion/InteractivePrimitives';
 import { EditorialImage } from '../ui/EditorialImage';
 import { syncClientRouteMeta } from '../../lib/seo/ogManager';
+import { fetchApiJsonWithFallback, getFallbackCalendar } from '../../lib/api/publicFallback';
 
 type CalendarViewMode = 'month' | 'week' | 'agenda';
 
@@ -80,8 +81,7 @@ export function CalendarExplorerPage({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/public/calendar')
-      .then((r) => r.json())
+    fetchApiJsonWithFallback('/api/public/calendar', getFallbackCalendar)
       .then((data) => {
         if (!active) return;
         const loadedStories: Story[] = data.stories || [];

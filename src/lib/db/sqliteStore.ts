@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -27,18 +28,24 @@ import type {
 } from '../../types/archive';
 import { resolveConfinedPath } from '../auth/crypto';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const BUNDLED_DATA_DIR = path.resolve(process.cwd(), 'data');
+const IS_SERVERLESS_RUNTIME = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NOW_REGION
+);
+const DEFAULT_RUNTIME_DATA_DIR = IS_SERVERLESS_RUNTIME
+  ? path.join(os.tmpdir(), 'the-year-i-lived-2026')
+  : BUNDLED_DATA_DIR;
 
 export function getDbPath(): string {
   return process.env.ARCHIVE_DB_PATH
     ? path.resolve(process.env.ARCHIVE_DB_PATH)
-    : path.join(DATA_DIR, 'archive.db');
+    : path.join(DEFAULT_RUNTIME_DATA_DIR, 'archive.db');
 }
 
 export function getLocalMediaDir(): string {
   return process.env.ARCHIVE_MEDIA_DIR
     ? path.resolve(process.env.ARCHIVE_MEDIA_DIR)
-    : path.join(DATA_DIR, 'media');
+    : path.join(DEFAULT_RUNTIME_DATA_DIR, 'media');
 }
 
 let dbInstance: DatabaseSync | null = null;
@@ -50,8 +57,24 @@ export function getSqliteDb(): DatabaseSync {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   fs.mkdirSync(mediaDir, { recursive: true });
 
+  // On serverless cold starts, seed /tmp DB from bundled read-only data/archive.db if available
+  if (IS_SERVERLESS_RUNTIME && !fs.existsSync(dbPath)) {
+    const bundledDb = path.join(BUNDLED_DATA_DIR, 'archive.db');
+    if (fs.existsSync(bundledDb)) {
+      try {
+        fs.copyFileSync(bundledDb, dbPath);
+      } catch {
+        // Fallback to creating a fresh SQLite DB and seeding demo records below
+      }
+    }
+  }
+
   const db = new DatabaseSync(dbPath);
-  db.exec('PRAGMA journal_mode = WAL;');
+  try {
+    db.exec('PRAGMA journal_mode = WAL;');
+  } catch {
+    // Some serverless /tmp mounts may not support WAL mode
+  }
   db.exec('PRAGMA foreign_keys = ON;');
 
   db.exec(`

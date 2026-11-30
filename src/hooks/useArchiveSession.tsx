@@ -63,14 +63,27 @@ export function ArchiveProvider({ children }: { children: React.ReactNode }) {
       const tok = tokenOverride !== undefined ? tokenOverride : authToken;
       const headers: Record<string, string> = {};
       if (tok) headers.Authorization = `Bearer ${tok}`;
-      const res = await fetch('/api/auth/status', { headers });
-      if (res.ok) {
-        const data = (await res.json()) as AuthStatusResponse;
-        setAuthStatus(data);
-        if (!data.authenticated && tok) {
-          setAuthToken(null);
+      try {
+        const res = await fetch('/api/auth/status', { headers });
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          const data = (await res.json()) as AuthStatusResponse;
+          setAuthStatus(data);
+          if (!data.authenticated && tok) {
+            setAuthToken(null);
+          }
+          return;
         }
+      } catch {
+        // Fallback below if auth endpoint is temporarily unavailable
       }
+      setAuthStatus({
+        authenticated: false,
+        needs_claim: true,
+        uses_env_passcode: false,
+        backend_mode: 'local-sqlite',
+        profile: null,
+      });
     },
     [authToken]
   );
