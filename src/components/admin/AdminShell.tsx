@@ -1,0 +1,89 @@
+import React from 'react';
+import {
+  BookOpen,
+  Calendar,
+  FilePlus2,
+  Image as ImageIcon,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+} from 'lucide-react';
+import { useArchiveSession } from '../../hooks/useArchiveSession';
+import { cn } from '../../lib/utils/cn';
+
+interface AdminShellProps {
+  currentPath: string;
+  onNavigate: (path: string) => void;
+  children: React.ReactNode;
+}
+
+const ADMIN_LINKS = [
+  { label: 'Dasbor', path: '/admin', icon: LayoutDashboard },
+  { label: 'Buat Cerita', path: '/admin/stories/new', icon: FilePlus2 },
+  { label: 'Kalender', path: '/admin/calendar', icon: Calendar },
+  { label: 'Refleksi', path: '/admin/reflections', icon: BookOpen },
+  { label: 'Pustaka Media', path: '/admin/media', icon: ImageIcon },
+  { label: 'Pengaturan & Backup', path: '/admin/settings', icon: Settings },
+];
+
+export function AdminShell({ currentPath, onNavigate, children }: AdminShellProps) {
+  const { authStatus, logout } = useArchiveSession();
+
+  return (
+    <div className="mx-auto max-w-7xl px-6 py-8">
+      <div className="flex flex-col lg:flex-row gap-8">
+        <aside className="lg:w-60 shrink-0 space-y-6">
+          <div className="border-b border-[var(--border-hairline)] pb-4 space-y-1">
+            <p className="font-mono-meta text-[11px] tracking-widest text-[#B99B69]">CREATOR STUDIO</p>
+            <p className="font-editorial text-2xl font-medium">Ruang Pemilik</p>
+            {authStatus?.profile?.email && (
+              <p className="text-xs text-[var(--text-muted)] truncate">{authStatus.profile.email}</p>
+            )}
+          </div>
+
+          <nav aria-label="Menu Studio Kreator" className="flex lg:flex-col gap-1 overflow-x-auto pb-2 lg:pb-0">
+            {ADMIN_LINKS.map((item) => {
+              const Icon = item.icon;
+              const active =
+                item.path === '/admin'
+                  ? currentPath === '/admin'
+                  : currentPath.startsWith(item.path);
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => onNavigate(item.path)}
+                  className={cn(
+                    'flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer text-left',
+                    active
+                      ? 'bg-[#B99B69]/15 text-[var(--text-primary)] border border-[#B99B69]/40'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/70 border border-transparent'
+                  )}
+                >
+                  <Icon className="h-4 w-4 text-[#B99B69]" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="pt-4 border-t border-[var(--border-hairline)]">
+            <button
+              type="button"
+              onClick={async () => {
+                await logout();
+                onNavigate('/');
+              }}
+              className="flex items-center gap-2 text-xs text-[var(--text-muted)] hover:text-[#8B2E2E] transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Keluar dari Studio</span>
+            </button>
+          </div>
+        </aside>
+
+        <div className="flex-1 min-w-0">{children}</div>
+      </div>
+    </div>
+  );
+}

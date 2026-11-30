@@ -1,0 +1,1177 @@
+# MASTER PROMPT: THE YEAR I LIVED · 2026
+
+## FULL-STACK PRODUCTION-READY WEB APPLICATION
+
+Bertindaklah sebagai Senior Full-Stack Engineer, UI/UX Designer, Software Architect, Database Engineer, dan Motion Designer profesional.
+
+Tugasmu adalah MEMBANGUN SELURUH APLIKASI WEB bernama **THE YEAR I LIVED · 2026** berdasarkan spesifikasi berikut.
+
+Ini adalah proyek final, bukan sekadar konsep, desain, wireframe, mockup, landing page, atau MVP.
+
+**Jangan hanya memberikan tutorial, rencana, pseudocode, atau contoh kode. Implementasikan aplikasinya langsung ke dalam file proyek, jalankan, periksa, dan perbaiki sampai seluruh fitur yang dapat diuji benar-benar berfungsi.**
+
+Jangan berhenti setelah menyelesaikan satu halaman. Bangun keseluruhan pengalaman pengguna, admin dashboard, database integration, authentication, media management, privacy system, backup system, dan konfigurasi deployment.
+
+---
+
+# 1. PROJECT IDENTITY
+
+**Product name:** THE YEAR I LIVED
+
+**Year:** 2026
+
+**Tagline:** A year of becoming.
+
+**Concept:**
+
+Sebuah personal digital archive interaktif yang mendokumentasikan seluruh perjalanan hidup pemiliknya sepanjang 2026.
+
+Website berfungsi sebagai:
+- Interactive yearly calendar.
+- Personal digital diary.
+- Cinematic storytelling platform.
+- Memory archive.
+- Monthly and yearly reflection journal.
+- Private content management system.
+
+Pengguna dapat menjelajahi kalender, membuka tanggal tertentu, menemukan cerita, melihat foto, membaca pengalaman, dan menyaksikan rangkuman perjalanan selama satu tahun.
+
+Website harus terasa seperti menjelajahi sebuah dokumenter personal, bukan membaca blog atau aplikasi kalender biasa.
+
+**Target utama:** pemilik website dapat mengelola seluruh kontennya sendiri melalui halaman admin tanpa harus mengubah source code.
+
+Gunakan Bahasa Indonesia sebagai bahasa seluruh antarmuka, termasuk navigasi, tombol, formulir, pesan sistem, dan editor. Nama produk serta beberapa frasa editorial bahasa Inggris boleh dipertahankan.
+
+---
+
+# 2. REQUIRED TECHNOLOGY STACK
+
+Gunakan:
+
+- Next.js App Router.
+- React.
+- TypeScript.
+- Tailwind CSS.
+- shadcn/ui.
+- Framer Motion.
+- Lucide React.
+- Supabase PostgreSQL.
+- Supabase Auth.
+- Supabase Storage.
+- Tiptap Rich Text Editor.
+- dnd-kit untuk drag and drop.
+- Zod untuk validasi.
+- Vercel untuk hosting.
+- GitHub untuk version control.
+
+Gunakan arsitektur modular dan komponen reusable.
+
+Target deployment adalah Vercel, sehingga kode wajib memiliki konfigurasi dan kompatibilitas Next.js yang baik.
+
+Prioritaskan Next.js App Router sebagai framework utama. Jangan diam-diam menggantinya dengan framework lain. Jika runtime Build Mode tidak dapat menjalankan konfigurasi Next.js secara langsung, pertahankan proyek dalam struktur Next.js yang dapat diekspor dan dijalankan secara independen, serta jelaskan keterbatasan preview tanpa menghilangkan implementasi.
+
+Jangan menambahkan integrasi Gemini API yang tidak diperlukan. Google AI Studio digunakan sebagai lingkungan pembangunan aplikasi, bukan sebagai layanan AI yang wajib digunakan oleh website.
+
+---
+
+# 3. COMPLETE DESIGN SYSTEM
+
+Buat desain yang benar-benar premium, cinematic, editorial, dan immersive.
+
+Jangan gunakan desain template dashboard generik.
+
+### Color palette
+
+- Midnight Charcoal: #171916
+- Deep Charcoal: #292B26
+- Warm Ivory: #F4F0E7
+- Soft Sand: #E7DFD0
+- Antique Gold: #B99B69
+- Muted Stone: #A6A49B
+
+### Typography
+
+- Cormorant Garamond untuk heading dan judul editorial.
+- Manrope untuk body text dan UI.
+- Monospace untuk metadata tertentu.
+
+### Visual direction
+
+Gunakan:
+- Cinematic photography.
+- Atmospheric background.
+- Large editorial typography.
+- Elegant whitespace.
+- Subtle textures.
+- Soft gradients.
+- Premium image cards.
+- Sophisticated borders.
+- Consistent spacing.
+- Carefully designed responsive layouts.
+
+### Theme
+
+Website harus mempunyai mixed light-dark experience.
+
+Light:
+- Kalender.
+- Monthly reflections.
+- Reading layouts tertentu.
+
+Dark:
+- Cinematic intro.
+- Story experience.
+- Featured memories.
+- Yearly finale.
+
+Sediakan theme toggle manual dan pengaturan preferensi tema.
+
+### Design quality
+
+Hindari:
+- Tampilan terlalu ramai.
+- Neon colors.
+- Dashboard yang terlihat seperti template admin biasa.
+- Animasi berlebihan tanpa tujuan.
+- Font yang terlalu dekoratif.
+- Tombol tanpa fungsi.
+- Layout yang tidak konsisten.
+- Placeholder gambar kosong pada bagian visual utama.
+
+Gunakan foto demonstrasi berkualitas tinggi yang relevan. Pisahkan seluruh gambar demonstrasi dari media pribadi asli.
+
+---
+
+# 4. COMPLETE PUBLIC WEBSITE
+
+Implementasikan semua halaman berikut.
+
+## A. Cinematic Intro
+
+Route: `/intro`
+
+Intro muncul setiap sesi kunjungan baru.
+
+Urutan animasi:
+
+1. Atmospheric background muncul.
+2. Logo muncul secara halus.
+3. Angka 2026 tampil dengan text reveal.
+4. Tagline muncul.
+5. Intro text muncul.
+6. Tombol masuk muncul terakhir.
+
+Konten:
+
+THE YEAR I LIVED
+
+2026.
+
+A year of becoming.
+
+365 days. Countless moments. One story.
+
+Tombol: MASUK KE ARSIP.
+
+Tambahkan:
+- Skip Intro.
+- Scroll indicator.
+- Smooth transition menuju Year Overview.
+
+Gunakan sessionStorage untuk memastikan intro tidak berulang saat navigasi internal dalam sesi yang sama. Intro kembali muncul saat sesi kunjungan berikutnya.
+
+## B. Year Overview
+
+Route: `/`
+
+Halaman utama berisi:
+
+- Hero 2026.
+- Tagline.
+- Year statistics.
+- Grid 12 bulan.
+- Month cover images.
+- Story indicators.
+- Monthly summary.
+- Featured memories.
+- Preview yearly reflection.
+- Footer editorial.
+
+Tampilkan seluruh bulan Januari sampai Desember 2026.
+
+Setiap month card memiliki:
+- Nomor bulan.
+- Nama bulan.
+- Cover.
+- Deskripsi singkat.
+- Jumlah cerita.
+- Jumlah tanggal bermomen.
+
+Interaction:
+- Hover card memperlihatkan preview.
+- Click card membuka bulan tersebut.
+- Gunakan shared-element atau zoom transition.
+- Tampilkan loading transition yang halus.
+
+## C. Calendar Explorer
+
+Route: `/calendar`
+
+Buat kalender interaktif dengan kalender Senin sampai Minggu.
+
+Fitur:
+- 12 bulan tahun 2026.
+- Previous month.
+- Next month.
+- Jump to month.
+- Today.
+- Month view.
+- Week view.
+- Agenda view.
+- Category filter.
+- Search stories.
+- Monthly reflection shortcut.
+
+Kalender hanya memuat tahun 2026.
+
+Pastikan:
+- Jumlah hari setiap bulan benar.
+- Tahun 2026 bukan tahun kabisat.
+- Hari pertama dan posisi tanggal benar.
+- Navigasi bulan tidak menghasilkan tanggal di luar tahun 2026.
+
+### Calendar marking system
+
+Mendukung:
+
+1. Single Day: satu tanggal.
+2. Date Range: beberapa tanggal berurutan.
+3. Weekly Entry: satu minggu.
+
+Setiap penanda mempunyai:
+- Label.
+- Category.
+- Indicator color.
+- Story association.
+- Visibility.
+- Start date.
+- End date.
+
+Visualisasikan rentang tanggal dengan highlight yang menyambung antartanggal.
+
+Untuk weekly entry, gunakan rentang minggu Senin sampai Minggu dan batasi tanggal efektif agar tidak keluar dari 2026.
+
+Satu tanggal boleh mempunyai beberapa cerita.
+
+Satu cerita boleh mempunyai beberapa calendar entries.
+
+Jangan membuat relasi database yang membatasi satu tanggal hanya untuk satu cerita.
+
+## D. Cinematic Story Sidepanel
+
+Ini merupakan salah satu fitur terpenting website.
+
+Ketika tanggal dipilih, tampilkan story panel dari sisi kanan.
+
+Desktop:
+- Panel sekitar 45–55% lebar layar.
+- Kalender tetap terlihat.
+- Independent scroll.
+- Elegant backdrop.
+- Slide-in animation.
+
+Mobile:
+- Story panel menjadi full-screen.
+- Navigasi dan tombol close tetap mudah digunakan.
+
+Animasi:
+- Slide from right.
+- Fade transition.
+- Staggered text reveal.
+- Image reveal.
+- Smooth content scrolling.
+
+Konten panel:
+- Tanggal.
+- Judul.
+- Subtitle.
+- Kategori.
+- Cover image.
+- Story blocks.
+- Related stories.
+- Previous/next story.
+- Closing note.
+
+Jika satu tanggal mempunyai banyak cerita, tampilkan daftar cerita untuk dipilih.
+
+Tambahkan:
+- Close button.
+- Escape keyboard support.
+- Browser back support.
+- Deep linking sehingga cerita bisa dibuka melalui URL.
+
+## E. Story Content Engine
+
+Gunakan sistem dynamic content blocks.
+
+Block yang wajib tersedia:
+
+1. Heading.
+2. Rich Text.
+3. Image.
+4. Gallery.
+5. Video.
+6. Quote.
+7. Timeline.
+8. Divider.
+9. Highlight.
+10. Statistics.
+11. Audio.
+12. Location.
+13. Mood.
+14. Spacer.
+
+Setiap blok harus mempunyai:
+- Unique ID.
+- Block type.
+- Content.
+- Configuration.
+- Order.
+- Validation.
+
+Konten disimpan menggunakan JSONB yang tervalidasi.
+
+Gallery:
+- Multiple images.
+- Configurable layout.
+- Caption.
+- Image lightbox.
+
+Timeline:
+- Time.
+- Event title.
+- Description.
+- Optional icon.
+
+Quote:
+- Quote text.
+- Attribution.
+
+Highlight:
+- Title.
+- Description.
+- Accent style.
+
+Media harus dapat digunakan kembali pada cerita lain tanpa menggandakan file.
+
+## F. Monthly Reflection
+
+Route: `/reflections/[month]`
+
+Buat halaman editorial untuk setiap bulan.
+
+Sections:
+- Cover.
+- Opening quote.
+- Monthly summary.
+- Memorable moments.
+- Proud moments.
+- Difficult moments.
+- Lessons learned.
+- Gratitude.
+- Hopes for next month.
+- Photo collection.
+
+Semua section opsional dan urutannya dapat diatur admin.
+
+Jika tidak ada refleksi untuk suatu bulan, tampilkan empty state yang elegan, bukan error.
+
+## G. Yearly Reflection
+
+Route: `/the-year`
+
+Buat halaman final yang menjadi klimaks perjalanan 2026.
+
+Urutan:
+
+1. Opening: 2026.
+2. Twelve Chapters.
+3. Timeline of the Year.
+4. Most Memorable Moments.
+5. Achievements.
+6. Challenges and Lessons.
+7. Personal Letter.
+8. Closing Chapter.
+9. Welcome 2027.
+
+Gunakan immersive scroll storytelling.
+
+Berikan navigasi untuk melompat ke masing-masing bulan.
+
+---
+
+# 5. COMPLETE CREATOR STUDIO
+
+Route: `/admin`
+
+Halaman ini hanya dapat digunakan oleh pemilik.
+
+Buat admin dashboard dengan desain visual yang konsisten dengan website publik tetapi lebih fungsional.
+
+## A. Admin Dashboard
+
+Tampilkan:
+- Total stories.
+- Published stories.
+- Draft stories.
+- Archived stories.
+- Covered dates.
+- Monthly reflections.
+- Total media.
+- Recent activities.
+- Quick actions.
+
+Quick actions:
+- Buat cerita.
+- Tambah kalender entry.
+- Tulis refleksi bulanan.
+- Edit refleksi tahunan.
+- Upload media.
+
+Semua statistik harus berasal dari database sebenarnya.
+
+## B. Hybrid Story Editor
+
+Ini merupakan fitur CMS utama.
+
+Gabungkan template editor dengan block editor.
+
+### Story creation workflow
+
+1. Basic Information.
+2. Choose Template.
+3. Build Story.
+4. Calendar Settings.
+5. Visibility Settings.
+6. Preview.
+7. Save or Publish.
+
+### Basic Information
+
+Fields:
+- Story title.
+- Subtitle.
+- Slug.
+- Cover image.
+- Date.
+- Category.
+- Description.
+- Tags.
+
+### Templates
+
+Sediakan:
+
+- Minimal Journal.
+- Cinematic Story.
+- Photo Diary.
+- Timeline.
+- Blank Canvas.
+
+Template hanya menjadi titik awal. Semua konten tetap dapat diubah.
+
+### Editor features
+
+- Add block.
+- Delete block.
+- Duplicate block.
+- Edit block.
+- Reorder with drag and drop.
+- Block settings.
+- Live preview.
+- Undo/redo.
+- Autosave.
+- Manual save.
+- Publish.
+- Unpublish.
+- Archive.
+- Desktop preview.
+- Mobile preview.
+
+Autosave harus menggunakan debounce dan menangani konflik perubahan menggunakan updated_at atau optimistic concurrency.
+
+Jangan menyatakan save berhasil jika operasi database gagal.
+
+## C. Calendar Manager
+
+Route: `/admin/calendar`
+
+Admin dapat mengelola seluruh tanggal melalui visual calendar.
+
+Operations:
+- Create.
+- Read.
+- Update.
+- Delete.
+- Assign story.
+- Assign date.
+- Assign date range.
+- Assign weekly entry.
+- Configure labels.
+- Configure categories.
+- Configure colors.
+- Set visibility.
+
+Setiap perubahan harus langsung tersimpan ke Supabase setelah dikonfirmasi.
+
+## D. Monthly and Yearly Editor
+
+Buat editor khusus refleksi dengan sistem block editor yang sama.
+
+Admin dapat:
+- Membuat.
+- Mengubah.
+- Mengurutkan.
+- Menyimpan draft.
+- Melihat preview.
+- Mempublikasikan.
+
+## E. Media Library
+
+Route: `/admin/media`
+
+Implementasikan:
+- Upload image.
+- Upload video.
+- Preview.
+- Search.
+- Filter.
+- Rename.
+- Alt text.
+- Caption.
+- File size information.
+- File type validation.
+- Reference tracking.
+- Safe delete.
+
+Gunakan Supabase Storage.
+
+Jangan menggunakan base64 dalam database untuk menyimpan gambar.
+
+Jangan menghapus media yang masih dipakai tanpa konfirmasi dan pemeriksaan relasi.
+
+## F. Settings
+
+Route: `/admin/settings`
+
+Pengaturan:
+- Site title.
+- Tagline.
+- Intro settings.
+- Theme preference.
+- Website metadata.
+- Default visibility.
+- Profile.
+- Account.
+- Backup.
+- Restore.
+
+---
+
+# 6. VISIBILITY AND PRIVATE ACCESS SYSTEM
+
+Implementasikan tiga status:
+
+### PUBLIC
+Dapat dibaca siapa saja melalui website.
+
+### UNLISTED
+Tidak muncul dalam navigasi publik dan hanya bisa diakses melalui private share link.
+
+### PRIVATE
+Hanya pemilik yang dapat mengakses.
+
+Default untuk cerita baru adalah PRIVATE.
+
+Pastikan akses ditentukan di server dan database, bukan hanya frontend.
+
+Jangan pernah mengambil semua private records lalu menyembunyikannya menggunakan CSS atau JavaScript.
+
+---
+
+# 7. SECURE SHARE TOKEN SYSTEM
+
+Bangun fitur berbagi cerita melalui tautan privat.
+
+Setiap token harus:
+- Dibuat menggunakan secure cryptographic randomness.
+- Memiliki ID.
+- Terhubung ke satu story.
+- Disimpan sebagai hash di database.
+- Memiliki created_at.
+- Memiliki optional expires_at.
+- Memiliki revoked_at.
+- Bisa dicabut.
+- Bisa dibuat ulang.
+
+Admin dapat:
+- Generate link.
+- Copy link.
+- Set expiry.
+- Revoke link.
+- Regenerate token.
+
+Route:
+
+`/s/[token]`
+
+Validasi token di server sebelum menampilkan cerita.
+
+Token hanya boleh membuka cerita yang dituju. Token tidak boleh memberikan akses ke dashboard, profil, atau seluruh database.
+
+Unlisted story dapat dibuka dengan token valid. Private story tetap hanya untuk pemilik.
+
+Halaman unlisted menggunakan noindex dan tidak ditampilkan pada sitemap.
+
+---
+
+# 8. SUPABASE DATABASE
+
+Buat database schema lengkap.
+
+Required tables:
+
+- profiles.
+- stories.
+- story_blocks.
+- calendar_entries.
+- story_categories.
+- monthly_reflections.
+- yearly_reflections.
+- media_assets.
+- story_media.
+- story_templates.
+- site_settings.
+- share_tokens.
+- activity_logs.
+
+Persyaratan:
+- UUID primary keys.
+- Foreign keys.
+- Proper indexes.
+- Unique slugs.
+- Timestamps.
+- Updated_at triggers.
+- Check constraints.
+- Referential integrity.
+- JSONB validation at application layer.
+
+Semua tabel sensitif harus menggunakan Row Level Security.
+
+### Authentication
+
+Gunakan Supabase Auth.
+
+Ketentuan:
+- Satu akun pemilik.
+- Tidak menyediakan public registration.
+- Email/password authentication.
+- Protected admin routes.
+- Server-side session validation.
+- Secure logout.
+- Secure session handling.
+
+Sediakan prosedur bootstrap akun pemilik yang aman melalui Supabase Dashboard dan SQL setup. Jangan membuat endpoint publik yang dapat menjadikan pengguna pertama sebagai admin tanpa otorisasi.
+
+### Row Level Security
+
+Policies harus memastikan:
+- Public hanya dapat membaca konten published berstatus public.
+- Unlisted hanya dapat diakses melalui validasi token server-side.
+- Private hanya dapat diakses pemilik.
+- Hanya pemilik yang dapat melakukan CRUD.
+- Pengunjung tidak dapat mengubah data.
+- Token tidak dapat dibaca langsung oleh pengguna biasa.
+
+Buat SQL migration dan file policy yang terorganisasi.
+
+### Storage
+
+Gunakan private storage untuk media asli.
+
+Buat akses media terkontrol menggunakan server authorization dan signed URLs.
+
+Periksa otorisasi berdasarkan:
+- Owner session.
+- Public story.
+- Valid share token.
+
+Jangan memasukkan service role key ke client-side code.
+
+---
+
+# 9. FULL BACKUP AND RESTORE SYSTEM
+
+Ini fitur wajib dan bukan fitur tambahan.
+
+Admin harus dapat melakukan full backup yang mencakup:
+
+- Semua stories.
+- Semua story blocks.
+- Semua kalender entries.
+- Semua monthly reflections.
+- Yearly reflection.
+- Categories.
+- Site settings.
+- Template data.
+- Media metadata.
+- Story-media relationships.
+- Original media files.
+
+### Backup format
+
+Buat file ZIP dengan struktur:
+
+`THE_YEAR_I_LIVED_BACKUP_2026.zip`
+
+Isi:
+- manifest.json.
+- database/.
+- stories/.
+- calendar/.
+- reflections/.
+- settings/.
+- media/.
+- checksums.json.
+
+Manifest harus menyimpan:
+- Backup version.
+- Created timestamp.
+- Application version.
+- Record counts.
+- Media counts.
+- Backup metadata.
+
+### Export
+
+- Hanya pemilik dapat melakukan export.
+- Gunakan server-side process.
+- Proses file secara streaming atau chunked jika diperlukan.
+- Jangan diam-diam melewatkan file.
+- Tampilkan progress.
+- Tampilkan hasil ekspor.
+- Verifikasi checksum.
+- Laporkan jika backup tidak lengkap.
+
+### Restore
+
+Admin dapat mengunggah ZIP backup.
+
+Sebelum restore:
+- Validasi archive.
+- Validasi format.
+- Validasi schema version.
+- Periksa manifest.
+- Verifikasi checksum.
+- Periksa ukuran file.
+- Cegah path traversal dan ZIP slip.
+- Tampilkan preview isi backup.
+
+Setelah konfirmasi:
+- Restore database.
+- Restore relationships.
+- Restore media.
+- Reconnect media references.
+- Verifikasi record counts.
+- Tampilkan hasil.
+
+Jangan menghapus data saat proses restore tanpa konfirmasi dan mekanisme pemulihan.
+
+Jangan memasukkan password, auth sessions, service role keys, atau raw share tokens ke backup.
+
+Jangan mengklaim backup berhasil apabila ada file atau record yang gagal.
+
+Buat panduan backup dan restore pada README.
+
+---
+
+# 10. APPLICATION SECURITY
+
+Implementasikan:
+
+- Supabase RLS.
+- Server-side authorization.
+- Zod input validation.
+- Secure environment variables.
+- Secure share token handling.
+- File type validation.
+- File size limits.
+- Rate limiting.
+- Error handling.
+- Safe database queries.
+- CSRF protection sesuai kebutuhan.
+- Secure headers.
+- Safe media access.
+
+Service role key hanya boleh berada di server.
+
+Jangan pernah memasukkan secrets ke GitHub.
+
+Buat `.env.example` berisi placeholder.
+
+Contoh:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+ADMIN_USER_ID=
+```
+
+Jangan mengarang nilai credentials.
+
+---
+
+# 11. PROJECT STRUCTURE
+
+Gunakan struktur modular:
+
+```text
+the-year-i-lived-2026/
+├── public/
+│   ├── images/
+│   ├── fonts/
+│   └── icons/
+├── src/
+│   ├── app/
+│   │   ├── (public)/
+│   │   ├── admin/
+│   │   ├── s/
+│   │   └── api/
+│   ├── components/
+│   │   ├── calendar/
+│   │   ├── stories/
+│   │   ├── editor/
+│   │   ├── animations/
+│   │   └── layout/
+│   ├── lib/
+│   │   ├── supabase/
+│   │   ├── auth/
+│   │   ├── validations/
+│   │   └── utils/
+│   ├── hooks/
+│   ├── types/
+│   └── styles/
+├── supabase/
+│   ├── migrations/
+│   ├── policies/
+│   └── seed.sql
+├── tests/
+├── .env.example
+├── .gitignore
+├── README.md
+└── package.json
+```
+
+Sesuaikan struktur jika diperlukan, tetapi pertahankan pemisahan tanggung jawab.
+
+---
+
+# 12. RESPONSIVENESS AND PERFORMANCE
+
+Pastikan pengalaman optimal pada:
+
+### Desktop
+- Full cinematic hero.
+- Multi-column calendar.
+- Right-side story panel.
+- Full creator dashboard.
+
+### Tablet
+- Adaptive calendar.
+- Flexible grid.
+- Responsive navigation.
+
+### Mobile
+- Single-column layout.
+- Full-screen story panel.
+- Touch-friendly controls.
+- Mobile editor.
+- Tidak ada horizontal overflow.
+
+Performance:
+- Next.js Image Optimization.
+- Lazy loading.
+- Dynamic imports.
+- Optimized fonts.
+- Efficient animations.
+- Proper caching.
+- Loading skeleton.
+- Error boundaries.
+- Reduced motion support.
+
+Hormati preferensi `prefers-reduced-motion`.
+
+Animasi harus halus dan tidak menghalangi interaksi.
+
+---
+
+# 13. FUNCTIONAL REQUIREMENTS
+
+Setiap tombol harus mempunyai fungsi nyata.
+
+Setiap form harus benar-benar menyimpan data.
+
+Setiap operasi CRUD harus terhubung dengan Supabase.
+
+Setiap perubahan editor harus dapat dipertahankan setelah refresh.
+
+Setiap visibility setting harus benar-benar memengaruhi hak akses.
+
+Setiap media yang diunggah harus dapat digunakan pada cerita.
+
+Setiap kalender entry harus sesuai dengan tanggal sebenarnya.
+
+Jangan gunakan dummy data permanen sebagai pengganti backend.
+
+Data demonstrasi hanya boleh digunakan sebagai seed yang jelas diberi label DEMO dan dapat dihapus.
+
+Buat empty states yang menarik ketika belum ada cerita.
+
+Jangan mengisi website dengan cerita personal rekaan yang terlihat seolah-olah merupakan pengalaman pemilik.
+
+---
+
+# 14. TESTING AND QUALITY ASSURANCE
+
+Buat testing yang relevan.
+
+Minimal uji:
+
+**Calendar**
+- Semua bulan 2026.
+- Hari pertama setiap bulan.
+- Leap-year handling.
+- Date ranges.
+- Weekly entries.
+- Month navigation.
+
+**Stories**
+- Create.
+- Edit.
+- Delete.
+- Multiple blocks.
+- Reorder.
+- Preview.
+- Autosave.
+
+**Visibility**
+- Public access.
+- Unlisted token.
+- Revoked token.
+- Expired token.
+- Private access restriction.
+
+**Authentication**
+- Admin login.
+- Logout.
+- Protected routes.
+- Unauthorized access.
+
+**Media**
+- Upload.
+- Preview.
+- Reuse.
+- Delete reference checks.
+- Private media authorization.
+
+**Backup**
+- ZIP export.
+- Manifest validation.
+- Checksum verification.
+- Restore.
+- Relationship integrity.
+
+**Responsive**
+- Desktop.
+- Tablet.
+- Mobile.
+
+Gunakan unit tests dan end-to-end tests jika runtime memungkinkan.
+
+Sediakan scripts:
+
+```json
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}
+```
+
+Sesuaikan konfigurasi sebenarnya agar setiap script dapat dijalankan.
+
+Jangan menyatakan testing berhasil jika belum dijalankan.
+
+---
+
+# 15. GITHUB INTEGRATION
+
+Nama repository:
+
+`the-year-i-lived-2026`
+
+Siapkan seluruh kode untuk GitHub.
+
+Jika koneksi GitHub sudah tersedia:
+- Hubungkan proyek ke repository.
+- Sinkronisasikan source code.
+- Gunakan commit yang deskriptif.
+- Jangan menimpa perubahan yang tidak terkait.
+- Pastikan seluruh file penting masuk repository.
+
+Jika koneksi belum tersedia:
+- Tetap selesaikan seluruh proyek.
+- Pastikan struktur repository siap.
+- Berikan instruksi sinkronisasi yang tepat.
+- Jangan mengklaim sudah mengunggah kode apabila belum.
+
+Jangan pernah commit `.env.local`, secrets, atau credentials.
+
+---
+
+# 16. VERCEL DEPLOYMENT
+
+Siapkan aplikasi untuk deployment Vercel.
+
+Persyaratan:
+- Build harus berhasil.
+- Server-side routes kompatibel.
+- Environment variables terdokumentasi.
+- Image configuration benar.
+- Supabase integration siap.
+- Authentication callback URL terdokumentasi.
+- Storage access berjalan pada production.
+- Tidak bergantung pada local filesystem untuk penyimpanan permanen.
+
+Jangan menggunakan deployment Cloud Run sebagai pengganti target Vercel.
+
+Jika integrasi Vercel tidak tersedia langsung di lingkungan AI Studio, siapkan repository agar dapat diimpor ke Vercel dan buat instruksi deployment yang akurat.
+
+Jangan mengklaim website sudah online tanpa deployment yang benar-benar berhasil.
+
+---
+
+# 17. DOCUMENTATION
+
+Buat README.md lengkap berisi:
+
+1. Project overview.
+2. Features.
+3. Technology stack.
+4. Installation.
+5. Local development.
+6. Environment variables.
+7. Supabase project setup.
+8. Database migrations.
+9. RLS configuration.
+10. Owner account setup.
+11. Storage configuration.
+12. GitHub integration.
+13. Vercel deployment.
+14. Backup and restore.
+15. Troubleshooting.
+
+Buat dokumentasi singkat untuk struktur database dan blok konten.
+
+---
+
+# 18. FINAL EXECUTION INSTRUCTIONS
+
+Sekarang implementasikan keseluruhan aplikasi.
+
+Jangan berhenti pada perencanaan.
+
+Jangan hanya menghasilkan homepage.
+
+Jangan hanya membuat frontend.
+
+Jangan mengganti Supabase dengan localStorage atau database sementara.
+
+Jangan membuat dashboard palsu.
+
+Jangan membiarkan fitur utama menjadi placeholder.
+
+Jangan menghilangkan fitur yang sudah ditetapkan dalam spesifikasi.
+
+Jangan mengurangi kualitas visual demi mempercepat pembuatan.
+
+**Lakukan seluruh implementasi dalam satu pengerjaan menyeluruh:**
+
+- Bangun seluruh halaman.
+- Bangun seluruh komponen.
+- Bangun admin dashboard.
+- Bangun story editor.
+- Bangun calendar manager.
+- Bangun database schema.
+- Bangun authentication.
+- Bangun RLS.
+- Bangun media management.
+- Bangun token sharing.
+- Bangun backup and restore.
+- Integrasikan seluruh sistem.
+- Periksa error.
+- Jalankan testing.
+- Perbaiki masalah.
+- Siapkan GitHub.
+- Siapkan deployment Vercel.
+
+Prioritas utama:
+1. Functional completeness.
+2. Security.
+3. Database integrity.
+4. Visual quality.
+5. Responsive design.
+6. Animation quality.
+7. Performance.
+
+Jika ada credentials atau koneksi eksternal yang belum tersedia, implementasikan seluruh bagian yang dapat dikerjakan dengan aman, sediakan konfigurasi yang diperlukan, dan tampilkan dengan jelas tindakan manual yang masih dibutuhkan pemilik.
+
+Jangan mengarang credentials, hasil testing, keberhasilan backup, GitHub sync, atau deployment.
+
+Setelah implementasi selesai, tampilkan:
+
+- Ringkasan fitur yang benar-benar selesai.
+- Daftar route.
+- Struktur database.
+- Status koneksi Supabase.
+- Status authentication dan RLS.
+- Status testing.
+- Status build.
+- Status GitHub.
+- Status Vercel readiness.
+- Daftar konfigurasi yang masih dibutuhkan.
+- Daftar keterbatasan yang belum terselesaikan.
+
+**FINAL ACCEPTANCE CRITERIA:**
+
+Aplikasi dinyatakan siap apabila seluruh fitur inti bekerja, data persisten di Supabase, privasi terproteksi, konten dapat dikelola tanpa coding manual, backup dapat dipulihkan, build berhasil, dan aplikasi siap dipublikasikan ke Vercel.
+
+---
+
+# FINAL VISION
+
+THE YEAR I LIVED bukan sekadar tempat menyimpan tanggal.
+
+Ini adalah tempat untuk kembali menemukan cerita, pengalaman, perubahan, pencapaian, kesalahan, perasaan, dan kenangan sepanjang 2026.
+
+Bangun pengalaman yang indah, bermakna, mudah digunakan, aman, dan dapat dipertahankan dalam jangka panjang.
+
+**THE YEAR I LIVED · 2026**
+
+*365 days. Countless moments. One story.*
