@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImageIcon } from 'lucide-react';
 import { cn } from '../../lib/utils/cn';
+import { useMotionSettings } from '../motion/MotionProvider';
 
 interface EditorialImageProps {
   src?: string | null;
@@ -19,6 +20,7 @@ export function EditorialImage({
   imgClassName,
   aspectClass,
 }: EditorialImageProps) {
+  const { prefersReducedMotion } = useMotionSettings();
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -61,8 +63,12 @@ export function EditorialImage({
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
         className={cn(
-          'h-full w-full object-cover transition-[opacity,transform] duration-700 ease-out',
-          loaded ? 'opacity-100' : 'opacity-0',
+          'h-full w-full object-cover transition-[opacity,transform,filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform',
+          loaded
+            ? 'opacity-100 scale-100 blur-0'
+            : prefersReducedMotion
+            ? 'opacity-0'
+            : 'opacity-0 scale-[1.03] blur-[6px]',
           imgClassName
         )}
       />

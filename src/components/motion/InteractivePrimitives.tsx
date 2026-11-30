@@ -58,7 +58,7 @@ export function MagneticWrapper({
         <span
           aria-hidden="true"
           className={cn(
-            'pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-[#F4F0E7]/20 to-transparent transition-transform duration-700 ease-out',
+            'pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-[#F4F0E7]/25 to-transparent transition-transform duration-700 ease-out',
             hovered && 'translate-x-full'
           )}
         />
@@ -73,6 +73,7 @@ interface TiltSpotlightCardProps {
   cursorLabel?: string;
   spotlightColor?: string;
   maxTilt?: number;
+  borderGlow?: boolean;
 }
 
 export function TiltSpotlightCard({
@@ -81,6 +82,7 @@ export function TiltSpotlightCard({
   cursorLabel,
   spotlightColor = 'rgba(185, 155, 105, 0.14)',
   maxTilt = 3.5,
+  borderGlow = true,
 }: TiltSpotlightCardProps) {
   const { prefersReducedMotion, isFinePointer } = useMotionSettings();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -145,14 +147,32 @@ export function TiltSpotlightCard({
     >
       {children}
       {!prefersReducedMotion && isFinePointer && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-          style={{
-            opacity: 'var(--spotlight-opacity, 0)',
-            background: `radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), ${spotlightColor}, transparent 65%)`,
-          }}
-        />
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+            style={{
+              opacity: 'var(--spotlight-opacity, 0)',
+              background: `radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), ${spotlightColor}, transparent 65%)`,
+            }}
+          />
+          {borderGlow && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300"
+              style={{
+                opacity: 'var(--spotlight-opacity, 0)',
+                padding: '1px',
+                background:
+                  'radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(185, 155, 105, 0.55), transparent 70%)',
+                WebkitMask:
+                  'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                WebkitMaskComposite: 'xor',
+                maskComposite: 'exclude',
+              }}
+            />
+          )}
+        </>
       )}
     </motion.div>
   );
@@ -162,9 +182,15 @@ interface ParallaxFrameProps {
   children: React.ReactNode;
   className?: string;
   offsetY?: number;
+  scaleRange?: [number, number];
 }
 
-export function ParallaxFrame({ children, className, offsetY = 26 }: ParallaxFrameProps) {
+export function ParallaxFrame({
+  children,
+  className,
+  offsetY = 26,
+  scaleRange,
+}: ParallaxFrameProps) {
   const { prefersReducedMotion } = useMotionSettings();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
@@ -172,6 +198,11 @@ export function ParallaxFrame({ children, className, offsetY = 26 }: ParallaxFra
     offset: ['start end', 'end start'],
   });
   const y = useTransform(scrollYProgress, [0, 1], [-offsetY, offsetY]);
+  const scale = useTransform(
+    scrollYProgress,
+    [0, 1],
+    scaleRange ? scaleRange : [1.06, 1.06]
+  );
 
   if (prefersReducedMotion) {
     return <div className={cn('overflow-hidden', className)}>{children}</div>;
@@ -179,7 +210,7 @@ export function ParallaxFrame({ children, className, offsetY = 26 }: ParallaxFra
 
   return (
     <div ref={ref} className={cn('overflow-hidden', className)}>
-      <motion.div style={{ y }} className="h-full w-full scale-[1.06] will-change-transform">
+      <motion.div style={{ y, scale }} className="h-full w-full will-change-transform">
         {children}
       </motion.div>
     </div>
@@ -191,9 +222,23 @@ interface ClipRevealProps {
   className?: string;
   delay?: number;
   immediate?: boolean;
+  direction?: 'center' | 'bottom' | 'left' | 'right';
 }
 
-export function ClipReveal({ children, className, delay = 0, immediate = false }: ClipRevealProps) {
+const CLIP_INITIAL_MAP = {
+  center: 'inset(6% 0% 6% 0%)',
+  bottom: 'inset(100% 0% 0% 0%)',
+  left: 'inset(0% 100% 0% 0%)',
+  right: 'inset(0% 0% 0% 100%)',
+};
+
+export function ClipReveal({
+  children,
+  className,
+  delay = 0,
+  immediate = false,
+  direction = 'center',
+}: ClipRevealProps) {
   const { prefersReducedMotion } = useMotionSettings();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: '-40px' });
@@ -203,14 +248,16 @@ export function ClipReveal({ children, className, delay = 0, immediate = false }
     return <div className={className}>{children}</div>;
   }
 
+  const initialClip = CLIP_INITIAL_MAP[direction];
+
   return (
     <motion.div
       ref={ref}
-      initial={{ clipPath: 'inset(6% 0% 6% 0%)', opacity: 0.4, scale: 1.03 }}
+      initial={{ clipPath: initialClip, opacity: 0.4, scale: 1.03 }}
       animate={
         active
           ? { clipPath: 'inset(0% 0% 0% 0%)', opacity: 1, scale: 1 }
-          : { clipPath: 'inset(6% 0% 6% 0%)', opacity: 0.4, scale: 1.03 }
+          : { clipPath: initialClip, opacity: 0.4, scale: 1.03 }
       }
       transition={{ duration: 0.85, delay, ease: [0.16, 1, 0.3, 1] }}
       className={cn('overflow-hidden', className)}
@@ -249,15 +296,22 @@ export function ChronicleDivider({ label, gold = false, className }: ChronicleDi
           {label}
         </span>
       ) : (
-        <svg
+        <motion.svg
           width="10"
           height="10"
           viewBox="0 0 10 10"
           aria-hidden="true"
+          initial={prefersReducedMotion ? false : { rotate: -45, scale: 0.5, opacity: 0 }}
+          animate={
+            prefersReducedMotion || inView
+              ? { rotate: 0, scale: 1, opacity: 1 }
+              : { rotate: -45, scale: 0.5, opacity: 0 }
+          }
+          transition={{ duration: 0.5, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
           className="shrink-0 text-[#B99B69]"
         >
           <polygon points="5,0 10,5 5,10 0,5" fill="currentColor" opacity="0.85" />
-        </svg>
+        </motion.svg>
       )}
 
       <div className="flex-1 h-px overflow-hidden">
@@ -269,6 +323,38 @@ export function ChronicleDivider({ label, gold = false, className }: ChronicleDi
           className="h-full w-full"
         />
       </div>
+    </div>
+  );
+}
+
+interface ScrollTimelineSpineProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export function ScrollTimelineSpine({ children, className }: ScrollTimelineSpineProps) {
+  const { prefersReducedMotion } = useMotionSettings();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start 80%', 'end 40%'],
+  });
+  const scaleY = useSpring(scrollYProgress, { stiffness: 200, damping: 30, restDelta: 0.001 });
+
+  return (
+    <div ref={containerRef} className={cn('relative pl-6 md:pl-8', className)}>
+      <div
+        aria-hidden="true"
+        className="absolute left-1.5 top-2 bottom-2 w-px bg-[var(--border-hairline)]"
+      />
+      {!prefersReducedMotion && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleY, transformOrigin: 'top' }}
+          className="absolute left-1.5 top-2 bottom-2 w-px bg-gradient-to-b from-[#B99B69] via-[#d8bc88] to-[#B99B69]/40"
+        />
+      )}
+      {children}
     </div>
   );
 }

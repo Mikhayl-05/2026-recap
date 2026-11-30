@@ -1,12 +1,21 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { Lock, ShieldAlert } from 'lucide-react';
 import type { Story } from '../../types/archive';
 import { formatIndonesianDate } from '../../lib/calendar/calendar2026';
 import { EditorialImage } from '../ui/EditorialImage';
 import { StoryBlockRenderer } from '../stories/StoryBlockRenderer';
 import { Button } from '../ui/primitives';
-import { BlurFadeReveal, SplitTextReveal } from '../motion/TextChoreography';
-import { ClipReveal } from '../motion/InteractivePrimitives';
+import { BlurFadeReveal, ScrambleText, SplitTextReveal } from '../motion/TextChoreography';
+import {
+  ChronicleDivider,
+  ClipReveal,
+  MagneticWrapper,
+  ParallaxFrame,
+  TiltSpotlightCard,
+} from '../motion/InteractivePrimitives';
+import { AmbientParticlesCanvas } from '../motion/AmbientParticlesCanvas';
+import { useMotionSettings } from '../motion/MotionProvider';
 
 interface ShareStoryPageProps {
   token: string;
@@ -14,6 +23,7 @@ interface ShareStoryPageProps {
 }
 
 export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
+  const { prefersReducedMotion } = useMotionSettings();
   const [story, setStory] = useState<Story | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +56,20 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
 
   if (loading) {
     return (
-      <main className="dark min-h-screen bg-[#171916] text-[#F4F0E7] flex items-center justify-center p-6">
+      <main className="dark min-h-screen bg-[#171916] text-[#F4F0E7] flex flex-col items-center justify-center gap-4 p-6">
+        <motion.svg
+          aria-hidden="true"
+          width="42"
+          height="42"
+          viewBox="0 0 42 42"
+          fill="none"
+          className="text-[#B99B69]"
+          animate={prefersReducedMotion ? undefined : { rotate: 360 }}
+          transition={{ duration: 8, ease: 'linear', repeat: Infinity }}
+        >
+          <circle cx="21" cy="21" r="19" stroke="currentColor" strokeWidth="1" strokeDasharray="3 5" opacity="0.55" />
+          <circle cx="21" cy="21" r="11" stroke="currentColor" strokeWidth="1" opacity="0.8" />
+        </motion.svg>
         <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">MEMVALIDASI TAUTAN PRIVAT...</p>
       </main>
     );
@@ -54,31 +77,49 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
 
   if (error || !story) {
     return (
-      <main className="dark min-h-screen bg-[#171916] text-[#F4F0E7] flex items-center justify-center p-6">
-        <BlurFadeReveal immediate>
-          <div className="max-w-md border border-[#F4F0E7]/15 bg-[#292B26]/50 p-8 rounded-sm text-center space-y-5">
+      <main className="dark relative overflow-hidden min-h-screen bg-[#171916] text-[#F4F0E7] flex items-center justify-center p-6">
+        <AmbientParticlesCanvas
+          density={20}
+          color="185, 155, 105"
+          connectLines
+          className="opacity-70"
+        />
+        <BlurFadeReveal immediate className="relative z-10 w-full max-w-md">
+          <TiltSpotlightCard
+            maxTilt={2}
+            spotlightColor="rgba(185, 155, 105, 0.14)"
+            className="border border-[#F4F0E7]/15 bg-[#292B26]/50 p-8 rounded-sm text-center space-y-5"
+          >
             <ShieldAlert className="h-9 w-9 mx-auto text-[#B99B69]" strokeWidth={1.25} />
             <h1 className="font-editorial text-3xl font-medium">Akses Tautan Tidak Tersedia</h1>
             <p className="text-sm text-[#A6A49B] leading-relaxed">
               {error || 'Tautan privat ini mungkin sudah dicabut oleh pemilik arsip atau masa berlakunya telah berakhir.'}
             </p>
-            <Button variant="gold" onClick={() => onNavigate('/')}>
-              Kembali ke Beranda Arsip
-            </Button>
-          </div>
+            <MagneticWrapper strength={4} sheen className="rounded-sm">
+              <Button variant="gold" onClick={() => onNavigate('/')}>
+                Kembali ke Beranda Arsip
+              </Button>
+            </MagneticWrapper>
+          </TiltSpotlightCard>
         </BlurFadeReveal>
       </main>
     );
   }
 
   return (
-    <main className="dark min-h-screen bg-[#171916] text-[#F4F0E7] py-12 px-6">
-      <article className="mx-auto max-w-3xl space-y-10">
+    <main className="dark relative overflow-hidden min-h-screen bg-[#171916] text-[#F4F0E7] py-12 px-6">
+      <AmbientParticlesCanvas
+        density={24}
+        color="185, 155, 105"
+        connectLines
+        className="opacity-65"
+      />
+      <article className="relative z-10 mx-auto max-w-3xl space-y-10">
         <header className="space-y-4 border-b border-[#F4F0E7]/12 pb-8">
           <BlurFadeReveal immediate>
             <div className="flex flex-wrap items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
               <Lock className="h-3.5 w-3.5" />
-              <span>TAUTAN PRIVAT TERLINDUNGI</span>
+              <ScrambleText text="TAUTAN PRIVAT TERLINDUNGI" immediate durationMs={550} />
               <span aria-hidden="true">·</span>
               <span className="text-[#A6A49B]">{formatIndonesianDate(story.story_date)}</span>
               {story.category_name && (
@@ -104,19 +145,23 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
         </header>
 
         {story.cover_image_url && (
-          <ClipReveal immediate delay={0.14} className="rounded-sm border border-[#F4F0E7]/12">
-            <EditorialImage
-              src={
-                story.cover_image_url.startsWith('/api/media/serve/')
-                  ? `${story.cover_image_url}?token=${encodeURIComponent(token)}`
-                  : story.cover_image_url
-              }
-              alt={story.title}
-              title={story.title}
-              aspectClass="aspect-[16/9]"
-            />
+          <ClipReveal direction="bottom" immediate delay={0.14} className="rounded-sm border border-[#F4F0E7]/12">
+            <ParallaxFrame offsetY={20}>
+              <EditorialImage
+                src={
+                  story.cover_image_url.startsWith('/api/media/serve/')
+                    ? `${story.cover_image_url}?token=${encodeURIComponent(token)}`
+                    : story.cover_image_url
+                }
+                alt={story.title}
+                title={story.title}
+                aspectClass="aspect-[16/9]"
+              />
+            </ParallaxFrame>
           </ClipReveal>
         )}
+
+        <ChronicleDivider gold />
 
         <StoryBlockRenderer blocks={story.blocks} shareToken={token} />
 

@@ -13,6 +13,8 @@ import type {
 import { MONTH_NAMES_ID } from '../../lib/calendar/calendar2026';
 import { BlockEditorList } from '../editor/BlockEditorList';
 import { Button, Card, Input, Select, Tabs, TabsContent, TabsList, TabsTrigger, Textarea } from '../ui/primitives';
+import { BlurFadeReveal, ScrambleText } from '../motion/TextChoreography';
+import { useMotionSettings } from '../motion/MotionProvider';
 
 const DEFAULT_MONTHLY_SECTIONS: ReflectionSection[] = [
   { id: 'sec-memorable', key: 'memorable_moments', title: 'Momen Paling Berkesan', enabled: true, order_index: 0, blocks: [] },
@@ -26,6 +28,7 @@ const DEFAULT_MONTHLY_SECTIONS: ReflectionSection[] = [
 
 export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initialTab?: 'monthly' | 'yearly' }) {
   const { apiFetch } = useArchiveSession();
+  const { prefersReducedMotion } = useMotionSettings();
   const [tab, setTab] = useState<'monthly' | 'yearly'>(initialTab);
   const [selectedMonth, setSelectedMonth] = useState(1);
   const [monthlyList, setMonthlyList] = useState<MonthlyReflection[]>([]);
@@ -186,10 +189,17 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
 
   return (
     <div className="space-y-8 pb-16">
-      <div className="border-b border-[var(--border-hairline)] pb-5 space-y-1">
-        <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">EDITOR REFLEKSI</p>
-        <h1 className="font-editorial text-3xl md:text-4xl font-medium">Refleksi Bulanan &amp; Tahunan</h1>
-      </div>
+      <BlurFadeReveal immediate>
+        <div className="border-b border-[var(--border-hairline)] pb-5 space-y-1">
+          <ScrambleText
+            text="EDITOR REFLEKSI"
+            immediate
+            durationMs={500}
+            className="font-mono-meta text-xs tracking-widest text-[#B99B69]"
+          />
+          <h1 className="font-editorial text-3xl md:text-4xl font-medium">Refleksi Bulanan &amp; Tahunan</h1>
+        </div>
+      </BlurFadeReveal>
 
       <AnimatePresence>
         {feedback && (
@@ -276,7 +286,12 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
               BAGIAN OPSIONAL REFLEKSI (URUTKAN &amp; AKTIFKAN SESUAI KEBUTUHAN)
             </p>
             {mSections.map((sec, idx) => (
-              <Card key={sec.id} className="p-5 space-y-4">
+              <motion.div
+                key={sec.id}
+                layout={!prefersReducedMotion}
+                transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+              >
+                <Card className="p-5 space-y-4 hover:border-[#B99B69]/40 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
                   <div className="flex items-center gap-3">
                     <input
@@ -320,7 +335,8 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
                     mediaAssets={mediaAssets}
                   />
                 )}
-              </Card>
+                </Card>
+              </motion.div>
             ))}
           </div>
         </TabsContent>

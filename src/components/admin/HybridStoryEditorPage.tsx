@@ -7,6 +7,7 @@ import {
   Copy,
   Eye,
   KeyRound,
+  Loader2,
   Monitor,
   Redo2,
   Save,
@@ -360,16 +361,29 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
             <h1 className="font-editorial text-2xl md:text-3xl font-medium">
               {currentId ? 'Edit Cerita' : 'Buat Cerita Baru'}
             </h1>
-            {saveMessage && (
-              <p
-                className={cn(
-                  'text-xs font-mono-meta',
-                  saveState === 'error' ? 'text-[#8B2E2E] dark:text-red-400' : 'text-[var(--text-muted)]'
-                )}
-              >
-                {saveMessage}
-              </p>
-            )}
+            <AnimatePresence mode="wait">
+              {saveMessage && (
+                <motion.p
+                  key={`${saveState}-${saveMessage}`}
+                  initial={{ opacity: 0, y: -3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className={cn(
+                    'flex items-center gap-1.5 text-xs font-mono-meta',
+                    saveState === 'error'
+                      ? 'text-[#8B2E2E] dark:text-red-400'
+                      : saveState === 'saved'
+                      ? 'text-[#B99B69]'
+                      : 'text-[var(--text-muted)]'
+                  )}
+                >
+                  {saveState === 'saving' && <Loader2 className="h-3 w-3 animate-spin" />}
+                  {saveState === 'saved' && <Check className="h-3 w-3" />}
+                  <span>{saveMessage}</span>
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 
@@ -562,22 +576,32 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
             <Card className="p-6 space-y-3">
               <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">2. PILIH TEMPLATE AWAL</p>
               <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-2">
-                {templates.map((tpl) => (
-                  <button
-                    key={tpl.key}
-                    type="button"
-                    onClick={() => applyTemplate(tpl.key)}
-                    className={cn(
-                      'p-3 border rounded-sm text-left space-y-1 transition-colors cursor-pointer',
-                      templateKey === tpl.key
-                        ? 'border-[#B99B69] bg-[#B99B69]/12'
-                        : 'border-[var(--border-hairline)] hover:border-[#B99B69]/60'
-                    )}
-                  >
-                    <p className="text-xs font-semibold">{tpl.name}</p>
-                    <p className="text-[11px] text-[var(--text-muted)] line-clamp-2">{tpl.description}</p>
-                  </button>
-                ))}
+                {templates.map((tpl) => {
+                  const selected = templateKey === tpl.key;
+                  return (
+                    <button
+                      key={tpl.key}
+                      type="button"
+                      onClick={() => applyTemplate(tpl.key)}
+                      className={cn(
+                        'relative p-3 border rounded-sm text-left space-y-1 transition-colors cursor-pointer',
+                        selected
+                          ? 'border-[#B99B69]'
+                          : 'border-[var(--border-hairline)] hover:border-[#B99B69]/60'
+                      )}
+                    >
+                      {selected && (
+                        <motion.span
+                          layoutId="editor-template-active"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 bg-[#B99B69]/12 rounded-sm pointer-events-none"
+                        />
+                      )}
+                      <p className="relative z-10 text-xs font-semibold">{tpl.name}</p>
+                      <p className="relative z-10 text-[11px] text-[var(--text-muted)] line-clamp-2">{tpl.description}</p>
+                    </button>
+                  );
+                })}
               </div>
             </Card>
 
@@ -796,9 +820,11 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
             </Button>
           </div>
 
-          <div
+          <motion.div
+            layout
+            transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             className={cn(
-              'mx-auto border border-[var(--border-hairline)] bg-[#171916] text-[#F4F0E7] rounded-sm p-6 md:p-10 space-y-8 transition-all',
+              'mx-auto border border-[var(--border-hairline)] bg-[#171916] text-[#F4F0E7] rounded-sm p-6 md:p-10 space-y-8',
               previewDevice === 'mobile' ? 'max-w-[390px]' : 'max-w-3xl'
             )}
           >
@@ -828,7 +854,7 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
                 {closingNote}
               </p>
             )}
-          </div>
+          </motion.div>
         </motion.div>
       )}
       </AnimatePresence>

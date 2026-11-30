@@ -7,15 +7,15 @@ import { X } from 'lucide-react';
 import { cn } from '../../lib/utils/cn';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99B69] disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  'relative overflow-hidden inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.97] hover:-translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99B69] disabled:pointer-events-none disabled:opacity-50 cursor-pointer group/btn',
   {
     variants: {
       variant: {
         default:
-          'bg-[#171916] text-[#F4F0E7] hover:bg-[#292B26] dark:bg-[#F4F0E7] dark:text-[#171916] dark:hover:bg-[#E7DFD0]',
-        gold: 'bg-[#B99B69] text-[#171916] hover:bg-[#a88a58]',
+          'bg-[#171916] text-[#F4F0E7] hover:bg-[#292B26] dark:bg-[#F4F0E7] dark:text-[#171916] dark:hover:bg-[#E7DFD0] shadow-xs',
+        gold: 'bg-[#B99B69] text-[#171916] hover:bg-[#cbb081] shadow-xs',
         outline:
-          'border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface)]',
+          'border border-[var(--border-hairline)] bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:border-[#B99B69]/55',
         ghost: 'bg-transparent text-[var(--text-primary)] hover:bg-[var(--bg-surface)]/70',
         destructive: 'bg-[#8B2E2E] text-[#F4F0E7] hover:bg-[#732323]',
       },
@@ -38,8 +38,16 @@ export interface ButtonProps
     VariantProps<typeof buttonVariants> {}
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
-    <button ref={ref} className={cn(buttonVariants({ variant, size, className }))} {...props} />
+  ({ className, variant, size, children, ...props }, ref) => (
+    <button ref={ref} className={cn(buttonVariants({ variant, size, className }))} {...props}>
+      {(variant === 'gold' || variant === 'default' || !variant) && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 ease-out group-hover/btn:translate-x-full"
+        />
+      )}
+      <span className="relative z-10 inline-flex items-center justify-center gap-2">{children}</span>
+    </button>
   )
 );
 Button.displayName = 'Button';

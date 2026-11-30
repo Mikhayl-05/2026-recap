@@ -14,7 +14,8 @@ import { useArchiveSession } from '../../hooks/useArchiveSession';
 import type { ActivityLog, Story } from '../../types/archive';
 import { formatIndonesianDate } from '../../lib/calendar/calendar2026';
 import { Button, Card, Select } from '../ui/primitives';
-import { AnimatedCounter, BlurFadeReveal } from '../motion/TextChoreography';
+import { AnimatedCounter, BlurFadeReveal, ScrambleText } from '../motion/TextChoreography';
+import { TiltSpotlightCard } from '../motion/InteractivePrimitives';
 import { useMotionSettings } from '../motion/MotionProvider';
 
 interface DashboardStats {
@@ -111,7 +112,12 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
       <BlurFadeReveal immediate>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
           <div className="space-y-1">
-            <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">IKHTISAR ARSIP 2026</p>
+            <ScrambleText
+              text="IKHTISAR ARSIP 2026"
+              immediate
+              durationMs={500}
+              className="font-mono-meta text-xs tracking-widest text-[#B99B69]"
+            />
             <h1 className="font-editorial text-3xl md:text-4xl font-medium">Dasbor Studio Kreator</h1>
           </div>
           <Button variant="gold" onClick={() => onNavigate('/admin/stories/new')}>
@@ -121,7 +127,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
         </div>
       </BlurFadeReveal>
 
-      {/* Real Database Statistics Grid */}
+      {/* Real Database Statistics Grid with TiltSpotlightCard */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         {statItems.map((item, idx) => (
           <motion.div
@@ -130,12 +136,14 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: idx * 0.04 }}
           >
-            <Card className="p-4 space-y-1 hover:border-[#B99B69]/40 transition-colors">
-              <p className="font-editorial text-2xl md:text-3xl font-medium tabular-nums">
-                <AnimatedCounter value={item.num} suffix={item.suffix} durationMs={750} />
-              </p>
-              <p className="text-[11px] text-[var(--text-muted)]">{item.label}</p>
-            </Card>
+            <TiltSpotlightCard maxTilt={3} spotlightColor="rgba(185, 155, 105, 0.14)" className="h-full">
+              <Card className="h-full p-4 space-y-1 hover:border-[#B99B69]/45 transition-colors">
+                <p className="font-editorial text-2xl md:text-3xl font-medium tabular-nums">
+                  <AnimatedCounter value={item.num} suffix={item.suffix} durationMs={750} />
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">{item.label}</p>
+              </Card>
+            </TiltSpotlightCard>
           </motion.div>
         ))}
       </div>
@@ -154,9 +162,9 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
               whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
               transition={{ duration: 0.25, delay: 0.1 + idx * 0.04 }}
               onClick={() => onNavigate(act.path)}
-              className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm hover:border-[#B99B69] text-left space-y-1.5 transition-colors cursor-pointer"
+              className="group border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm hover:border-[#B99B69] text-left space-y-1.5 transition-colors cursor-pointer"
             >
-              <Icon className="h-4 w-4 text-[#B99B69]" />
+              <Icon className="h-4 w-4 text-[#B99B69] transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6" />
               <p className="text-xs font-semibold">{act.label}</p>
             </motion.button>
           );
@@ -203,7 +211,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[var(--bg-surface)]/30 transition-colors"
+                    className="group p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[var(--bg-surface)]/30 transition-colors"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 font-mono-meta text-[11px] text-[var(--text-muted)]">
@@ -219,7 +227,9 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
                           </>
                         )}
                       </div>
-                      <p className="font-editorial text-xl font-medium truncate">{st.title}</p>
+                      <p className="font-editorial text-xl font-medium truncate group-hover:text-[#B99B69] transition-colors">
+                        {st.title}
+                      </p>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
@@ -253,13 +263,23 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
             {stats.recent_activities.length === 0 ? (
               <p className="p-6 text-xs text-[var(--text-muted)]">Belum ada log aktivitas.</p>
             ) : (
-              stats.recent_activities.map((log) => (
-                <div key={log.id} className="p-3.5 space-y-1">
+              stats.recent_activities.map((log, idx) => (
+                <motion.div
+                  key={log.id}
+                  initial={prefersReducedMotion ? false : { opacity: 0, x: 8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.25, delay: Math.min(idx * 0.04, 0.2) }}
+                  className="relative pl-6 pr-3.5 py-3.5 space-y-1"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-3 top-5 h-1.5 w-1.5 rotate-45 bg-[#B99B69]"
+                  />
                   <p className="text-xs text-[var(--text-primary)] leading-snug">{log.summary}</p>
                   <p className="font-mono-meta text-[10px] text-[var(--text-muted)]">
                     {log.action} · {new Date(log.created_at).toLocaleString('id-ID')}
                   </p>
-                </div>
+                </motion.div>
               ))
             )}
           </Card>

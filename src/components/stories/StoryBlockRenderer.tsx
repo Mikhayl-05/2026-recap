@@ -13,7 +13,12 @@ import type { GalleryItem, StoryBlock } from '../../types/archive';
 import { EditorialImage } from '../ui/EditorialImage';
 import { cn } from '../../lib/utils/cn';
 import { AnimatedCounter, BlurFadeReveal } from '../motion/TextChoreography';
-import { ChronicleDivider, ClipReveal, TiltSpotlightCard } from '../motion/InteractivePrimitives';
+import {
+  ChronicleDivider,
+  ClipReveal,
+  ScrollTimelineSpine,
+  TiltSpotlightCard,
+} from '../motion/InteractivePrimitives';
 import { useMotionSettings } from '../motion/MotionProvider';
 
 /**
@@ -28,6 +33,63 @@ export function sanitizeEditorialHtml(rawHtml: string): string {
     .replace(/\son\w+="[^"]*"/gi, '')
     .replace(/\son\w+='[^']*'/gi, '')
     .replace(/javascript:/gi, '');
+}
+
+function AudioBlockCard({
+  block,
+  src,
+  delay,
+}: {
+  block: Extract<StoryBlock, { block_type: 'audio' }>;
+  src?: string;
+  delay: number;
+}) {
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <BlurFadeReveal delay={delay}>
+      <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm space-y-3 hover:border-[#B99B69]/45 transition-colors">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-end gap-[2.5px] h-4 shrink-0" aria-hidden="true">
+              {[0, 1, 2, 3].map((bar) => (
+                <span
+                  key={bar}
+                  style={{ animationDelay: `${bar * 0.14}s` }}
+                  className={cn(
+                    'w-[2.5px] rounded-xs bg-[#B99B69] transition-all duration-300',
+                    playing ? 'h-4 animate-eq-bar' : 'h-1.5 opacity-60'
+                  )}
+                />
+              ))}
+            </div>
+            <Music2 className="h-4 w-4 text-[#B99B69] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium truncate text-[var(--text-primary)]">
+                {block.content.title}
+              </p>
+              {block.content.artist && (
+                <p className="text-xs text-[var(--text-muted)] truncate">{block.content.artist}</p>
+              )}
+            </div>
+          </div>
+          {block.content.duration && (
+            <span className="font-mono-meta text-xs text-[var(--text-muted)] tabular-nums">
+              {block.content.duration}
+            </span>
+          )}
+        </div>
+        <audio
+          controls
+          src={src}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+          className="w-full h-9"
+        />
+      </div>
+    </BlurFadeReveal>
+  );
 }
 
 interface StoryBlockRendererProps {
@@ -128,7 +190,7 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
               const src = appendToken(block.content.url);
               return (
                 <figure key={block.id} className="space-y-2">
-                  <ClipReveal delay={delay}>
+                  <ClipReveal delay={delay} direction="bottom">
                     <button
                       type="button"
                       data-cursor="Perbesar"
@@ -148,7 +210,7 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                         title={block.content.caption}
                         aspectClass={aspect}
                         className="rounded-sm border border-[var(--border-hairline)]"
-                        imgClassName="transition-transform duration-500 group-hover:scale-[1.02]"
+                        imgClassName="transition-transform duration-600 group-hover:scale-[1.03]"
                       />
                     </button>
                   </ClipReveal>
@@ -175,10 +237,11 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                   <figure className="space-y-2.5">
                     <div className={cn('grid gap-3', cols)}>
                       {items.map((item, idx) => (
-                        <button
+                        <motion.button
                           key={`${block.id}-img-${idx}`}
                           type="button"
                           data-cursor="Perbesar"
+                          whileHover={prefersReducedMotion ? undefined : { y: -2 }}
                           onClick={() => setLightbox({ items, index: idx })}
                           className="group text-left cursor-zoom-in space-y-1.5"
                         >
@@ -187,13 +250,15 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                             alt={item.alt || item.caption || `Foto galeri ${idx + 1}`}
                             title={item.caption}
                             aspectClass="aspect-[4/3]"
-                            className="rounded-sm border border-[var(--border-hairline)]"
-                            imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
+                            className="rounded-sm border border-[var(--border-hairline)] group-hover:border-[#B99B69]/55 transition-colors"
+                            imgClassName="transition-transform duration-500 group-hover:scale-[1.04]"
                           />
                           {item.caption && (
-                            <span className="block text-xs text-[var(--text-muted)]">{item.caption}</span>
+                            <span className="block text-xs text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors">
+                              {item.caption}
+                            </span>
                           )}
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                     {block.content.caption && (
@@ -260,26 +325,32 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                         {block.content.title}
                       </h4>
                     )}
-                    <ol className="space-y-4 divide-y divide-[var(--border-hairline)]">
-                      {block.content.items.map((item, idx) => (
-                        <motion.li
-                          key={item.id}
-                          initial={prefersReducedMotion ? false : { opacity: 0, x: -8 }}
-                          whileInView={{ opacity: 1, x: 0 }}
-                          viewport={{ once: true, margin: '-20px' }}
-                          transition={{ duration: 0.35, delay: idx * 0.06 }}
-                          className="pt-4 first:pt-0 grid grid-cols-[72px_1fr] gap-4 items-baseline"
-                        >
-                          <span className="font-mono-meta text-xs text-[#B99B69] tabular-nums">{item.time}</span>
-                          <div className="space-y-1">
-                            <p className="text-sm font-semibold text-[var(--text-primary)]">{item.title}</p>
-                            {item.description && (
-                              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{item.description}</p>
-                            )}
-                          </div>
-                        </motion.li>
-                      ))}
-                    </ol>
+                    <ScrollTimelineSpine>
+                      <ol className="space-y-5">
+                        {block.content.items.map((item, idx) => (
+                          <motion.li
+                            key={item.id}
+                            initial={prefersReducedMotion ? false : { opacity: 0, x: -10 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true, margin: '-20px' }}
+                            transition={{ duration: 0.38, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                            className="relative grid grid-cols-[68px_1fr] gap-4 items-baseline"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="absolute -left-[22px] md:-left-[30px] top-1.5 h-2.5 w-2.5 rotate-45 border border-[#B99B69] bg-[var(--bg-elevated)]"
+                            />
+                            <span className="font-mono-meta text-xs text-[#B99B69] tabular-nums">{item.time}</span>
+                            <div className="space-y-1">
+                              <p className="text-sm font-semibold text-[var(--text-primary)]">{item.title}</p>
+                              {item.description && (
+                                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{item.description}</p>
+                              )}
+                            </div>
+                          </motion.li>
+                        ))}
+                      </ol>
+                    </ScrollTimelineSpine>
                   </div>
                 </BlurFadeReveal>
               );
@@ -304,7 +375,8 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
               return (
                 <BlurFadeReveal key={block.id} delay={delay}>
                   <TiltSpotlightCard
-                    maxTilt={2}
+                    maxTilt={2.2}
+                    borderGlow
                     className={cn('border p-5 md:p-6 rounded-sm space-y-2', styleMap[block.content.accent_style || 'gold'])}
                   >
                     <h4 className="font-editorial text-xl font-semibold">{block.content.title}</h4>
@@ -354,38 +426,21 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
 
             case 'audio': {
               return (
-                <BlurFadeReveal key={block.id} delay={delay}>
-                  <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm space-y-2.5">
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Music2 className="h-4 w-4 text-[#B99B69] shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate text-[var(--text-primary)]">
-                            {block.content.title}
-                          </p>
-                          {block.content.artist && (
-                            <p className="text-xs text-[var(--text-muted)] truncate">{block.content.artist}</p>
-                          )}
-                        </div>
-                      </div>
-                      {block.content.duration && (
-                        <span className="font-mono-meta text-xs text-[var(--text-muted)] tabular-nums">
-                          {block.content.duration}
-                        </span>
-                      )}
-                    </div>
-                    <audio controls src={appendToken(block.content.url)} className="w-full h-9" />
-                  </div>
-                </BlurFadeReveal>
+                <AudioBlockCard
+                  key={block.id}
+                  block={block}
+                  src={appendToken(block.content.url)}
+                  delay={delay}
+                />
               );
             }
 
             case 'location': {
               return (
                 <BlurFadeReveal key={block.id} delay={delay}>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 border-t border-b border-[var(--border-hairline)] text-xs text-[var(--text-secondary)]">
+                  <div className="group flex flex-wrap items-center gap-x-4 gap-y-1 py-3 border-t border-b border-[var(--border-hairline)] text-xs text-[var(--text-secondary)]">
                     <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                      <MapPin className="h-3.5 w-3.5 text-[#B99B69]" />
+                      <MapPin className="h-3.5 w-3.5 text-[#B99B69] transition-transform duration-300 group-hover:-translate-y-0.5" />
                       {block.content.place_name}
                     </span>
                     {block.content.region && (
@@ -398,7 +453,7 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono-meta inline-flex items-center gap-1 text-[var(--text-muted)]">
-                          <Compass className="h-3 w-3" />
+                          <Compass className="h-3 w-3 transition-transform duration-500 group-hover:rotate-45" />
                           {block.content.coordinates}
                         </span>
                       </>
@@ -412,9 +467,9 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
             case 'mood': {
               return (
                 <BlurFadeReveal key={block.id} delay={delay}>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-xs text-[var(--text-secondary)]">
+                  <div className="group flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-xs text-[var(--text-secondary)]">
                     <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                      <SunMedium className="h-3.5 w-3.5 text-[#B99B69]" />
+                      <SunMedium className="h-3.5 w-3.5 text-[#B99B69] transition-transform duration-500 group-hover:rotate-45" />
                       Suasana: {block.content.mood}
                     </span>
                     {block.content.energy && (
@@ -458,6 +513,12 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
             className="fixed inset-0 z-50 flex items-center justify-center bg-[#171916]/95 p-4 md:p-8"
             onClick={() => setLightbox(null)}
           >
+            {lightbox.items.length > 1 && (
+              <span className="absolute top-6 left-6 font-mono-meta text-xs tracking-widest text-[#B99B69] tabular-nums">
+                {lightbox.index + 1} / {lightbox.items.length}
+              </span>
+            )}
+
             <button
               type="button"
               aria-label="Tutup lightbox"
@@ -498,26 +559,29 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
               </>
             )}
 
-            <motion.div
-              key={lightbox.items[lightbox.index]?.url}
-              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="max-w-5xl max-h-[85vh] flex flex-col items-center gap-3"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <img
-                src={lightbox.items[lightbox.index]?.url}
-                alt={lightbox.items[lightbox.index]?.alt || 'Foto arsip'}
-                referrerPolicy="no-referrer"
-                className="max-h-[75vh] w-auto object-contain rounded-sm"
-              />
-              {lightbox.items[lightbox.index]?.caption && (
-                <p className="font-editorial text-base italic text-[#E7DFD0] text-center">
-                  {lightbox.items[lightbox.index]?.caption}
-                </p>
-              )}
-            </motion.div>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={lightbox.items[lightbox.index]?.url}
+                initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="max-w-5xl max-h-[85vh] flex flex-col items-center gap-3"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <img
+                  src={lightbox.items[lightbox.index]?.url}
+                  alt={lightbox.items[lightbox.index]?.alt || 'Foto arsip'}
+                  referrerPolicy="no-referrer"
+                  className="max-h-[75vh] w-auto object-contain rounded-sm"
+                />
+                {lightbox.items[lightbox.index]?.caption && (
+                  <p className="font-editorial text-base italic text-[#E7DFD0] text-center">
+                    {lightbox.items[lightbox.index]?.caption}
+                  </p>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

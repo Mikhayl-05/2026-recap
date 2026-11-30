@@ -5,6 +5,8 @@ import { useArchiveSession } from '../../hooks/useArchiveSession';
 import type { MediaAsset } from '../../types/archive';
 import { Button, Card, Dialog, DialogContent, Input, Select } from '../ui/primitives';
 import { useMotionSettings } from '../motion/MotionProvider';
+import { BlurFadeReveal, ScrambleText } from '../motion/TextChoreography';
+import { TiltSpotlightCard } from '../motion/InteractivePrimitives';
 
 export function AdminMediaLibraryPage() {
   const { apiFetch } = useArchiveSession();
@@ -105,22 +107,29 @@ export function AdminMediaLibraryPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
-        <div className="space-y-1">
-          <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">PENYIMPANAN PRIVAT</p>
-          <h1 className="font-editorial text-3xl md:text-4xl font-medium">Pustaka Media</h1>
+      <BlurFadeReveal immediate>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
+          <div className="space-y-1">
+            <ScrambleText
+              text="PENYIMPANAN PRIVAT"
+              immediate
+              durationMs={500}
+              className="font-mono-meta text-xs tracking-widest text-[#B99B69]"
+            />
+            <h1 className="font-editorial text-3xl md:text-4xl font-medium">Pustaka Media</h1>
+          </div>
+          <label className="inline-flex items-center gap-2 bg-[#B99B69] text-[#171916] px-5 py-2.5 text-xs font-semibold rounded-sm hover:bg-[#cbb081] active:scale-[0.98] transition-all cursor-pointer">
+            <Upload className="h-4 w-4" />
+            <span>{uploading ? 'Mengunggah...' : 'Unggah Gambar / Video'}</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+              onChange={handleUpload}
+              className="hidden"
+            />
+          </label>
         </div>
-        <label className="inline-flex items-center gap-2 bg-[#B99B69] text-[#171916] px-5 py-2.5 text-xs font-semibold rounded-sm hover:bg-[#cbb081] transition-colors cursor-pointer">
-          <Upload className="h-4 w-4" />
-          <span>{uploading ? 'Mengunggah...' : 'Unggah Gambar / Video'}</span>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-            onChange={handleUpload}
-            className="hidden"
-          />
-        </label>
-      </div>
+      </BlurFadeReveal>
 
       <AnimatePresence>
         {feedback && (
@@ -174,40 +183,47 @@ export function AdminMediaLibraryPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: Math.min(idx * 0.04, 0.24) }}
             >
-              <Card className="group h-full overflow-hidden flex flex-col justify-between hover:border-[#B99B69]/55 transition-colors">
-                <button type="button" onClick={() => openEdit(asset)} className="text-left cursor-pointer">
-                  <div className="overflow-hidden bg-[#171916]">
-                    {asset.media_kind === 'image' ? (
-                      <img
-                        src={asset.url}
-                        alt={asset.alt_text || asset.original_name}
-                        className="w-full h-44 object-cover bg-[#171916] transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <video src={asset.url} className="w-full h-44 object-cover bg-[#171916]" controls />
-                    )}
+              <TiltSpotlightCard
+                maxTilt={2.5}
+                cursorLabel="Edit"
+                spotlightColor="rgba(185, 155, 105, 0.14)"
+                className="h-full"
+              >
+                <Card className="group h-full overflow-hidden flex flex-col justify-between hover:border-[#B99B69]/55 transition-colors">
+                  <button type="button" onClick={() => openEdit(asset)} className="text-left cursor-pointer">
+                    <div className="overflow-hidden bg-[#171916]">
+                      {asset.media_kind === 'image' ? (
+                        <img
+                          src={asset.url}
+                          alt={asset.alt_text || asset.original_name}
+                          className="w-full h-44 object-cover bg-[#171916] transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <video src={asset.url} className="w-full h-44 object-cover bg-[#171916]" controls />
+                      )}
+                    </div>
+                    <div className="p-4 space-y-1">
+                      <p className="text-sm font-semibold truncate">{asset.original_name}</p>
+                      <p className="font-mono-meta text-[11px] text-[var(--text-muted)] tabular-nums">
+                        {asset.mime_type} · {formatSize(asset.size_bytes)} · dipakai {asset.reference_count ?? 0}x
+                      </p>
+                    </div>
+                  </button>
+                  <div className="px-4 py-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between">
+                    <Button variant="ghost" size="sm" onClick={() => openEdit(asset)}>
+                      Edit Metadata
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Hapus ${asset.original_name}`}
+                      onClick={() => handleDelete(asset, false)}
+                    >
+                      <Trash2 className="h-4 w-4 text-[#8B2E2E]" />
+                    </Button>
                   </div>
-                  <div className="p-4 space-y-1">
-                    <p className="text-sm font-semibold truncate">{asset.original_name}</p>
-                    <p className="font-mono-meta text-[11px] text-[var(--text-muted)] tabular-nums">
-                      {asset.mime_type} · {formatSize(asset.size_bytes)} · dipakai {asset.reference_count ?? 0}x
-                    </p>
-                  </div>
-                </button>
-                <div className="px-4 py-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between">
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(asset)}>
-                    Edit Metadata
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Hapus ${asset.original_name}`}
-                    onClick={() => handleDelete(asset, false)}
-                  >
-                    <Trash2 className="h-4 w-4 text-[#8B2E2E]" />
-                  </Button>
-                </div>
-              </Card>
+                </Card>
+              </TiltSpotlightCard>
             </motion.div>
           ))}
         </div>

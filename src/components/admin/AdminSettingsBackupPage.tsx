@@ -4,6 +4,8 @@ import { Download, RotateCcw, Save, ShieldCheck } from 'lucide-react';
 import { useArchiveSession } from '../../hooks/useArchiveSession';
 import type { BackupManifest, SiteSettings, ThemePreference, Visibility } from '../../types/archive';
 import { Button, Card, Input, Select, Switch, Textarea } from '../ui/primitives';
+import { BlurFadeReveal, ScrambleText } from '../motion/TextChoreography';
+import { TiltSpotlightCard } from '../motion/InteractivePrimitives';
 
 export function AdminSettingsBackupPage() {
   const { apiFetch, setTheme } = useArchiveSession();
@@ -143,10 +145,17 @@ export function AdminSettingsBackupPage() {
 
   return (
     <div className="space-y-8 pb-16">
-      <div className="border-b border-[var(--border-hairline)] pb-5 space-y-1">
-        <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">KONFIGURASI &amp; KETAHANAN DATA</p>
-        <h1 className="font-editorial text-3xl md:text-4xl font-medium">Pengaturan &amp; Backup ZIP</h1>
-      </div>
+      <BlurFadeReveal immediate>
+        <div className="border-b border-[var(--border-hairline)] pb-5 space-y-1">
+          <ScrambleText
+            text="KONFIGURASI & KETAHANAN DATA"
+            immediate
+            durationMs={500}
+            className="font-mono-meta text-xs tracking-widest text-[#B99B69]"
+          />
+          <h1 className="font-editorial text-3xl md:text-4xl font-medium">Pengaturan &amp; Backup ZIP</h1>
+        </div>
+      </BlurFadeReveal>
 
       {/* Site Settings Form */}
       <form onSubmit={handleSaveSettings} className="space-y-6">
@@ -258,23 +267,26 @@ export function AdminSettingsBackupPage() {
 
       {/* Full Backup & Restore ZIP System */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="p-6 space-y-4">
-          <div className="flex items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
-            <Download className="h-4 w-4" />
-            <span>EKSPOR BACKUP PENUH</span>
-          </div>
-          <h3 className="font-editorial text-2xl font-medium">THE_YEAR_I_LIVED_BACKUP_2026.zip</h3>
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            Mengemas seluruh cerita, blok konten, entri kalender, refleksi bulanan &amp; tahunan, kategori, template, pengaturan, file media asli, manifest.json, dan checksums.json (SHA-256). Tidak menyertakan password, sesi, atau raw token.
-          </p>
-          <Button type="button" variant="default" onClick={handleExportBackup} disabled={exporting}>
-            <Download className="h-4 w-4" />
-            <span>{exporting ? 'Menyiapkan Arsip ZIP...' : 'Unduh Full Backup ZIP'}</span>
-          </Button>
-          {exportResult && <p className="text-xs text-[#B99B69] font-medium">{exportResult}</p>}
-        </Card>
+        <TiltSpotlightCard maxTilt={1.5} spotlightColor="rgba(185, 155, 105, 0.12)">
+          <Card className="h-full p-6 space-y-4">
+            <div className="flex items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
+              <Download className="h-4 w-4" />
+              <span>EKSPOR BACKUP PENUH</span>
+            </div>
+            <h3 className="font-editorial text-2xl font-medium">THE_YEAR_I_LIVED_BACKUP_2026.zip</h3>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              Mengemas seluruh cerita, blok konten, entri kalender, refleksi bulanan &amp; tahunan, kategori, template, pengaturan, file media asli, manifest.json, dan checksums.json (SHA-256). Tidak menyertakan password, sesi, atau raw token.
+            </p>
+            <Button type="button" variant="default" onClick={handleExportBackup} disabled={exporting}>
+              <Download className="h-4 w-4" />
+              <span>{exporting ? 'Menyiapkan Arsip ZIP...' : 'Unduh Full Backup ZIP'}</span>
+            </Button>
+            {exportResult && <p className="text-xs text-[#B99B69] font-medium">{exportResult}</p>}
+          </Card>
+        </TiltSpotlightCard>
 
-        <Card className="p-6 space-y-4">
+        <TiltSpotlightCard maxTilt={1.5} spotlightColor="rgba(185, 155, 105, 0.12)">
+          <Card className="h-full p-6 space-y-4">
           <div className="flex items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
             <RotateCcw className="h-4 w-4" />
             <span>PULIHKAN DARI BACKUP ZIP</span>
@@ -321,8 +333,9 @@ export function AdminSettingsBackupPage() {
             )}
           </AnimatePresence>
 
-          {restoreResult && <p className="text-xs text-[#B99B69] font-medium">{restoreResult}</p>}
-        </Card>
+            {restoreResult && <p className="text-xs text-[#B99B69] font-medium">{restoreResult}</p>}
+          </Card>
+        </TiltSpotlightCard>
       </div>
     </div>
   );

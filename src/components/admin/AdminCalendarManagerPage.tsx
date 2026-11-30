@@ -5,9 +5,12 @@ import { useArchiveSession } from '../../hooks/useArchiveSession';
 import type { CalendarEntry, CalendarEntryType, StoryCategory, Visibility } from '../../types/archive';
 import { formatIndonesianDate, getClampedWeekRange2026 } from '../../lib/calendar/calendar2026';
 import { Button, Card, Input, Select } from '../ui/primitives';
+import { BlurFadeReveal, ScrambleText } from '../motion/TextChoreography';
+import { useMotionSettings } from '../motion/MotionProvider';
 
 export function AdminCalendarManagerPage() {
   const { apiFetch } = useArchiveSession();
+  const { prefersReducedMotion } = useMotionSettings();
   const [entries, setEntries] = useState<CalendarEntry[]>([]);
   const [stories, setStories] = useState<Array<{ id: string; title: string; story_date: string }>>([]);
   const [categories, setCategories] = useState<StoryCategory[]>([]);
@@ -107,10 +110,17 @@ export function AdminCalendarManagerPage() {
 
   return (
     <div className="space-y-8">
-      <div className="border-b border-[var(--border-hairline)] pb-5 space-y-1">
-        <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">PENGELOLA KALENDER 2026</p>
-        <h1 className="font-editorial text-3xl md:text-4xl font-medium">Calendar Manager</h1>
-      </div>
+      <BlurFadeReveal immediate>
+        <div className="border-b border-[var(--border-hairline)] pb-5 space-y-1">
+          <ScrambleText
+            text="PENGELOLA KALENDER 2026"
+            immediate
+            durationMs={500}
+            className="font-mono-meta text-xs tracking-widest text-[#B99B69]"
+          />
+          <h1 className="font-editorial text-3xl md:text-4xl font-medium">Calendar Manager</h1>
+        </div>
+      </BlurFadeReveal>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <Card className="lg:col-span-5 p-6 space-y-4 self-start">
@@ -240,46 +250,56 @@ export function AdminCalendarManagerPage() {
             <div className="h-48 bg-[var(--bg-surface)] animate-pulse rounded-sm" />
           ) : (
             <Card className="divide-y divide-[var(--border-hairline)]">
-              {entries.map((entry) => (
-                <div key={entry.id} className="p-4 flex items-center justify-between gap-4 hover:bg-[var(--bg-surface)]/30 transition-colors">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 font-mono-meta text-[11px] text-[var(--text-muted)]">
-                      <span
-                        className="inline-block h-2.5 w-2.5 rounded-xs"
-                        style={{ backgroundColor: entry.indicator_color }}
-                      />
-                      <span>{entry.entry_type}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        {entry.start_date === entry.end_date
-                          ? formatIndonesianDate(entry.start_date)
-                          : `${entry.start_date} s/d ${entry.end_date}`}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-[#B99B69]">{entry.visibility}</span>
+              <AnimatePresence mode="popLayout">
+                {entries.map((entry, idx) => (
+                  <motion.div
+                    layout={!prefersReducedMotion}
+                    key={entry.id}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.2) }}
+                    className="p-4 flex items-center justify-between gap-4 hover:bg-[var(--bg-surface)]/30 transition-colors"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 font-mono-meta text-[11px] text-[var(--text-muted)]">
+                        <span
+                          className="inline-block h-2.5 w-2.5 rounded-xs ring-2 ring-offset-1 ring-offset-transparent"
+                          style={{ backgroundColor: entry.indicator_color }}
+                        />
+                        <span>{entry.entry_type}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {entry.start_date === entry.end_date
+                            ? formatIndonesianDate(entry.start_date)
+                            : `${entry.start_date} s/d ${entry.end_date}`}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[#B99B69]">{entry.visibility}</span>
+                      </div>
+                      <p className="font-editorial text-lg font-medium truncate">{entry.label}</p>
+                      {entry.story_title && (
+                        <p className="text-xs text-[var(--text-secondary)] truncate">
+                          Cerita: {entry.story_title}
+                        </p>
+                      )}
                     </div>
-                    <p className="font-editorial text-lg font-medium truncate">{entry.label}</p>
-                    {entry.story_title && (
-                      <p className="text-xs text-[var(--text-secondary)] truncate">
-                        Cerita: {entry.story_title}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Button variant="outline" size="sm" onClick={() => handleEdit(entry)}>
-                      Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Hapus penanda ${entry.label}`}
-                      onClick={() => handleDelete(entry.id)}
-                    >
-                      <Trash2 className="h-4 w-4 text-[#8B2E2E]" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button variant="outline" size="sm" onClick={() => handleEdit(entry)}>
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Hapus penanda ${entry.label}`}
+                        onClick={() => handleDelete(entry.id)}
+                      >
+                        <Trash2 className="h-4 w-4 text-[#8B2E2E]" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </Card>
           )}
         </div>

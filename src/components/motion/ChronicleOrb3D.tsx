@@ -27,10 +27,14 @@ function AstrolabeFallback({ className }: { className?: string }) {
   );
 }
 
+// Module-scope reusable vector to ensure zero GC inside the render loop
+const _tmpVec = new THREE.Vector3();
+
 /**
  * 2026 Brass & Charcoal Chronometer / Astrolabe 3D sculpture.
- * Follows WebGL hardware vs software-GL frame pacing, RoomEnvironment PBR lighting,
- * InstancedMesh 12-month brass markers, and automatic static SVG fallback.
+ * Features composite gimbal rings, 12 instanced month markers, 12 orbital constellation nodes,
+ * RoomEnvironment PBR reflections, pointer-reactive tilt & click impulse, scroll-linked rotation,
+ * and software-WebGL frame pacing.
  */
 export function ChronicleOrb3D({
   className,
@@ -70,7 +74,7 @@ export function ChronicleOrb3D({
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -78,25 +82,26 @@ export function ChronicleOrb3D({
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 40);
     camera.position.set(0, 0.15, 7.15);
 
-    // PMREM procedural studio environment for rich brass specular reflections
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
 
-    // Warm editorial studio lighting
     const hemiLight = new THREE.HemisphereLight(0xefe6d5, 0x171916, 0.85);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffe5b8, 2.2);
+    const keyLight = new THREE.DirectionalLight(0xffe5b8, 2.3);
     keyLight.position.set(4, 5, 6);
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0xb99b69, 3.0, 18);
+    const rimLight = new THREE.PointLight(0xb99b69, 3.2, 18);
     rimLight.position.set(-4, -2, 3);
     scene.add(rimLight);
 
-    // Composite Astrolabe Group
+    const coreLight = new THREE.PointLight(0xffe5b8, 1.4, 8);
+    coreLight.position.set(0, 0, 0.5);
+    scene.add(coreLight);
+
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
@@ -105,45 +110,52 @@ export function ChronicleOrb3D({
 
     const brassMaterial = new THREE.MeshStandardMaterial({
       color: 0xc9a86d,
-      metalness: 0.9,
-      roughness: 0.22,
+      metalness: 0.92,
+      roughness: 0.2,
     });
     const bronzeMaterial = new THREE.MeshStandardMaterial({
       color: 0x9b7a44,
-      metalness: 0.82,
-      roughness: 0.3,
+      metalness: 0.84,
+      roughness: 0.28,
     });
     const charcoalMaterial = new THREE.MeshStandardMaterial({
       color: 0x2a2c26,
-      metalness: 0.58,
-      roughness: 0.44,
+      metalness: 0.62,
+      roughness: 0.42,
     });
     const corePrismMaterial = new THREE.MeshPhysicalMaterial({
       color: 0x24211b,
-      metalness: 0.25,
-      roughness: 0.18,
+      metalness: 0.28,
+      roughness: 0.15,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.46,
       clearcoat: 1,
-      clearcoatRoughness: 0.12,
+      clearcoatRoughness: 0.1,
     });
-    materials.push(brassMaterial, bronzeMaterial, charcoalMaterial, corePrismMaterial);
+    const ivoryNodeMat = new THREE.MeshStandardMaterial({
+      color: 0xf4f0e7,
+      metalness: 0.4,
+      roughness: 0.25,
+      emissive: 0x42351d,
+      emissiveIntensity: 0.45,
+    });
+    materials.push(brassMaterial, bronzeMaterial, charcoalMaterial, corePrismMaterial, ivoryNodeMat);
 
     // 1. Outer Ring (12 Months Frame)
-    const outerRingGeo = new THREE.TorusGeometry(1.75, 0.032, 20, 96);
+    const outerRingGeo = new THREE.TorusGeometry(1.78, 0.032, 20, 96);
     geometries.push(outerRingGeo);
     const outerRing = new THREE.Mesh(outerRingGeo, brassMaterial);
     outerRing.rotation.x = 0.24;
     rootGroup.add(outerRing);
 
     // 2. 12 InstancedMesh Brass Month Ticks around the outer ring
-    const tickGeo = new THREE.BoxGeometry(0.035, 0.14, 0.05);
+    const tickGeo = new THREE.BoxGeometry(0.035, 0.15, 0.05);
     geometries.push(tickGeo);
     const monthTicks = new THREE.InstancedMesh(tickGeo, brassMaterial, 12);
     const dummy = new THREE.Object3D();
     for (let i = 0; i < 12; i++) {
       const angle = (i / 12) * Math.PI * 2;
-      const radius = 1.75;
+      const radius = 1.78;
       dummy.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, 0);
       dummy.rotation.set(0, 0, angle + Math.PI / 2);
       dummy.updateMatrix();
@@ -152,43 +164,58 @@ export function ChronicleOrb3D({
     monthTicks.instanceMatrix.needsUpdate = true;
     outerRing.add(monthTicks);
 
-    // 3. Middle Charcoal Gimbal Ring
-    const midRingGeo = new THREE.TorusGeometry(1.36, 0.038, 18, 84);
+    // 3. 12 Orbital Constellation Pearls along an outer tilted meridian
+    const pearlGeo = new THREE.SphereGeometry(0.034, 12, 12);
+    geometries.push(pearlGeo);
+    const constellationNodes = new THREE.InstancedMesh(pearlGeo, ivoryNodeMat, 12);
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2 + 0.26;
+      const r = 2.06;
+      dummy.position.set(Math.cos(angle) * r, Math.sin(angle) * r * 0.88, Math.sin(angle * 2) * 0.24);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      constellationNodes.setMatrixAt(i, dummy.matrix);
+    }
+    constellationNodes.instanceMatrix.needsUpdate = true;
+    rootGroup.add(constellationNodes);
+
+    // 4. Middle Charcoal Gimbal Ring
+    const midRingGeo = new THREE.TorusGeometry(1.38, 0.038, 18, 84);
     geometries.push(midRingGeo);
     const midRing = new THREE.Mesh(midRingGeo, charcoalMaterial);
     midRing.rotation.set(-0.55, 0.42, 0.18);
     rootGroup.add(midRing);
 
-    // 4. Inner Meridian Bronze Ring
+    // 5. Inner Meridian Bronze Ring
     const innerRingGeo = new THREE.TorusGeometry(0.96, 0.024, 16, 72);
     geometries.push(innerRingGeo);
     const innerRing = new THREE.Mesh(innerRingGeo, bronzeMaterial);
     innerRing.rotation.set(0.65, -0.32, 0.4);
     rootGroup.add(innerRing);
 
-    // 5. Central Subtle Obsidian Prism + Inner Wire Core
+    // 6. Central Subtle Obsidian Prism + Inner Wire Core
     const prismGeo = new THREE.OctahedronGeometry(0.32, 0);
     geometries.push(prismGeo);
     const prism = new THREE.Mesh(prismGeo, corePrismMaterial);
     rootGroup.add(prism);
 
-    const wireGeo = new THREE.OctahedronGeometry(0.48, 0);
+    const wireGeo = new THREE.OctahedronGeometry(0.5, 0);
     geometries.push(wireGeo);
     const wireMat = new THREE.MeshBasicMaterial({
       color: 0xb99b69,
       wireframe: true,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.3,
     });
     materials.push(wireMat);
     const prismWire = new THREE.Mesh(wireGeo, wireMat);
     rootGroup.add(prismWire);
 
-    // 6. Subtle Orbital Gold Dust Particles
-    const particleCount = isSoftwareGl ? 36 : 90;
+    // 7. Subtle Orbital Gold Dust Particles
+    const particleCount = isSoftwareGl ? 36 : 110;
     const positions = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
-      const r = 1.2 + Math.random() * 1.45;
+      const r = 1.15 + Math.random() * 1.65;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
@@ -200,28 +227,43 @@ export function ChronicleOrb3D({
     geometries.push(particleGeo);
     const particleMat = new THREE.PointsMaterial({
       color: 0xe7dfd0,
-      size: 0.035,
+      size: 0.036,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.58,
       sizeAttenuation: true,
     });
     materials.push(particleMat);
     const dust = new THREE.Points(particleGeo, particleMat);
     rootGroup.add(dust);
 
-    // Pointer tilt tracking
+    // Pointer tilt, click impulse & scroll reactivity
     let targetRotX = 0;
     let targetRotY = 0;
+    let spinImpulse = 0;
+    let scrollFactor = 0;
+
     const onPointerMove = (e: PointerEvent) => {
       if (!interactive) return;
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = (e.clientY / window.innerHeight) * 2 - 1;
-      targetRotY = nx * 0.35;
-      targetRotX = -ny * 0.22;
+      targetRotY = nx * 0.4;
+      targetRotX = -ny * 0.25;
     };
+
+    const onPointerDown = () => {
+      if (!interactive) return;
+      spinImpulse = Math.min(spinImpulse + 1.15, 2.2);
+    };
+
+    const onScroll = () => {
+      scrollFactor = Math.min(window.scrollY / 900, 1.5);
+    };
+
     if (interactive) {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerdown', onPointerDown, { passive: true });
     }
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     const onResize = () => {
       if (!container || !renderer) return;
@@ -233,7 +275,6 @@ export function ChronicleOrb3D({
     };
     window.addEventListener('resize', onResize);
 
-    // Animation loop with Software WebGL gentle pacing so headless Chromium never stalls
     let disposed = false;
     let rafId = 0;
     let timerId = 0;
@@ -247,18 +288,27 @@ export function ChronicleOrb3D({
       const elapsed = (nowMs - startMs) / 1000;
       prevMs = nowMs;
 
-      outerRing.rotation.z += delta * 0.14;
-      midRing.rotation.y += delta * 0.22;
+      spinImpulse = THREE.MathUtils.damp(spinImpulse, 0, 2.8, delta);
+      const boost = 1 + spinImpulse * 2.2;
+
+      outerRing.rotation.z += delta * 0.14 * boost;
+      constellationNodes.rotation.z -= delta * 0.08 * boost;
+      constellationNodes.rotation.y += delta * 0.06;
+      midRing.rotation.y += delta * 0.22 * boost;
       midRing.rotation.x += delta * 0.08;
-      innerRing.rotation.z -= delta * 0.3;
+      innerRing.rotation.z -= delta * 0.3 * boost;
       innerRing.rotation.y -= delta * 0.14;
-      prism.rotation.y += delta * 0.45;
+      prism.rotation.y += delta * 0.45 * boost;
       prism.rotation.x = Math.sin(elapsed * 0.7) * 0.25;
-      prismWire.rotation.y -= delta * 0.25;
+      prismWire.rotation.y -= delta * 0.25 * boost;
       dust.rotation.y += delta * 0.06;
 
-      rootGroup.rotation.x = THREE.MathUtils.damp(rootGroup.rotation.x, targetRotX, 4, delta);
-      rootGroup.rotation.y = THREE.MathUtils.damp(rootGroup.rotation.y, targetRotY, 4, delta);
+      coreLight.intensity = 1.2 + Math.sin(elapsed * 1.8) * 0.35 + spinImpulse * 1.4;
+      _tmpVec.set(1, 1, 1).multiplyScalar(1 + spinImpulse * 0.04);
+      prismWire.scale.copy(_tmpVec);
+
+      rootGroup.rotation.x = THREE.MathUtils.damp(rootGroup.rotation.x, targetRotX + scrollFactor * 0.25, 4, delta);
+      rootGroup.rotation.y = THREE.MathUtils.damp(rootGroup.rotation.y, targetRotY + scrollFactor * 0.45, 4, delta);
 
       renderer.render(scene, camera);
 
@@ -271,7 +321,6 @@ export function ChronicleOrb3D({
       }
     };
 
-    // Draw first frame immediately
     animateStep();
 
     return () => {
@@ -279,8 +328,10 @@ export function ChronicleOrb3D({
       cancelAnimationFrame(rafId);
       clearTimeout(timerId);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onScroll);
       if (interactive) {
         window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerdown', onPointerDown);
       }
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());

@@ -6,14 +6,22 @@ import { formatIndonesianDate, MONTH_NAMES_ID } from '../../lib/calendar/calenda
 import { EditorialImage } from '../ui/EditorialImage';
 import { StoryBlockRenderer } from '../stories/StoryBlockRenderer';
 import { Button } from '../ui/primitives';
-import { BlurFadeReveal, SplitTextReveal } from '../motion/TextChoreography';
-import { ChronicleDivider, ClipReveal, TiltSpotlightCard } from '../motion/InteractivePrimitives';
+import { BlurFadeReveal, ScrambleText, SplitTextReveal } from '../motion/TextChoreography';
+import {
+  ChronicleDivider,
+  ClipReveal,
+  ParallaxFrame,
+  TiltSpotlightCard,
+} from '../motion/InteractivePrimitives';
 import { useMotionSettings } from '../motion/MotionProvider';
+import { cn } from '../../lib/utils/cn';
 
 interface MonthlyReflectionPageProps {
   month: number;
   onNavigate: (path: string) => void;
 }
+
+const MONTH_SHORT_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPageProps) {
   const { prefersReducedMotion } = useMotionSettings();
@@ -42,38 +50,71 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
   }, [safeMonth]);
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12 space-y-12">
+    <div className="mx-auto max-w-4xl px-6 py-12 space-y-10">
       {/* Month Navigator */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
-        <button
-          type="button"
-          onClick={() => onNavigate(`/calendar?month=${safeMonth}`)}
-          className="group inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-          <span>Kembali ke Kalender {MONTH_NAMES_ID[safeMonth - 1]}</span>
-        </button>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
+          <button
+            type="button"
+            onClick={() => onNavigate(`/calendar?month=${safeMonth}`)}
+            className="group inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
+            <span>Kembali ke Kalender {MONTH_NAMES_ID[safeMonth - 1]}</span>
+          </button>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={safeMonth <= 1}
-            onClick={() => onNavigate(`/reflections/${safeMonth - 1}`)}
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Bulan Lalu</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={safeMonth >= 12}
-            onClick={() => onNavigate(`/reflections/${safeMonth + 1}`)}
-          >
-            <span>Bulan Berikut</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safeMonth <= 1}
+              onClick={() => onNavigate(`/reflections/${safeMonth - 1}`)}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Bulan Lalu</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safeMonth >= 12}
+              onClick={() => onNavigate(`/reflections/${safeMonth + 1}`)}
+            >
+              <span>Bulan Berikut</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
         </div>
+
+        {/* 12-Month Quick Chapter Ribbon */}
+        <nav
+          aria-label="Pilih bulan refleksi"
+          className="flex items-center gap-1 overflow-x-auto pb-1 border-b border-[var(--border-hairline)]"
+        >
+          {MONTH_SHORT_ID.map((label, idx) => {
+            const mNum = idx + 1;
+            const active = mNum === safeMonth;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => onNavigate(`/reflections/${mNum}`)}
+                className={cn(
+                  'relative px-2.5 py-2 text-xs font-mono-meta whitespace-nowrap shrink-0 transition-colors cursor-pointer',
+                  active ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                )}
+              >
+                <span>{String(mNum).padStart(2, '0')}·{label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="reflection-month-active"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute bottom-0 left-1 right-1 h-[2px] bg-[#B99B69]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       {loading ? (
@@ -86,7 +127,10 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
           <header className="space-y-5 text-center max-w-2xl mx-auto">
             <BlurFadeReveal immediate>
               <p className="font-mono-meta text-xs tracking-[0.22em] text-[#B99B69]">
-                REFLEKSI BULANAN · {MONTH_NAMES_ID[safeMonth - 1].toUpperCase()} 2026
+                <ScrambleText
+                  text={`REFLEKSI BULANAN · ${MONTH_NAMES_ID[safeMonth - 1].toUpperCase()} 2026`}
+                  immediate
+                />
               </p>
             </BlurFadeReveal>
             <SplitTextReveal
@@ -104,13 +148,15 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
           </header>
 
           {reflection.cover_image_url && (
-            <ClipReveal immediate delay={0.14} className="rounded-sm border border-[var(--border-hairline)]">
-              <EditorialImage
-                src={reflection.cover_image_url}
-                alt={reflection.title}
-                title={reflection.title}
-                aspectClass="aspect-[16/9]"
-              />
+            <ClipReveal immediate delay={0.14} direction="bottom" className="rounded-sm border border-[var(--border-hairline)]">
+              <ParallaxFrame offsetY={20}>
+                <EditorialImage
+                  src={reflection.cover_image_url}
+                  alt={reflection.title}
+                  title={reflection.title}
+                  aspectClass="aspect-[16/9]"
+                />
+              </ParallaxFrame>
             </ClipReveal>
           )}
 
@@ -146,12 +192,12 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
             {reflection.sections
               .filter((s) => s.enabled)
               .sort((a, b) => a.order_index - b.order_index)
-              .map((sec) => (
+              .map((sec, idx) => (
                 <section
                   key={sec.id}
                   className="pt-8 border-t border-[var(--border-hairline)] space-y-5 max-w-prose mx-auto"
                 >
-                  <BlurFadeReveal>
+                  <BlurFadeReveal xOffset={idx % 2 === 0 ? -12 : 12} yOffset={12}>
                     <h2 className="font-editorial text-2xl md:text-3xl font-medium">{sec.title}</h2>
                   </BlurFadeReveal>
                   <StoryBlockRenderer blocks={sec.blocks} />
@@ -160,12 +206,26 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
           </div>
         </article>
       ) : (
-        /* Graceful Empty State when a month has no reflection yet */
         <BlurFadeReveal immediate>
-          <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-12 md:p-16 text-center space-y-5 rounded-sm">
-            <BookOpen className="h-9 w-9 mx-auto text-[#B99B69]" strokeWidth={1.25} />
+          <TiltSpotlightCard
+            maxTilt={1.8}
+            borderGlow
+            className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-12 md:p-16 text-center space-y-5 rounded-sm"
+          >
+            <motion.div
+              animate={prefersReducedMotion ? undefined : { rotate: [0, 360] }}
+              transition={{ duration: 36, repeat: Infinity, ease: 'linear' }}
+              className="mx-auto w-14 h-14 flex items-center justify-center"
+            >
+              <svg viewBox="0 0 64 64" className="h-12 w-12 text-[#B99B69]" aria-hidden="true">
+                <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeWidth="0.9" strokeDasharray="3 4" />
+                <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" strokeWidth="0.7" opacity="0.6" />
+                <polygon points="32,12 36,32 32,52 28,32" fill="none" stroke="currentColor" strokeWidth="1" />
+              </svg>
+            </motion.div>
+            <BookOpen className="h-6 w-6 mx-auto text-[#B99B69] -mt-2" strokeWidth={1.25} />
             <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">
-              {MONTH_NAMES_ID[safeMonth - 1].toUpperCase()} 2026
+              <ScrambleText text={`${MONTH_NAMES_ID[safeMonth - 1].toUpperCase()} 2026`} immediate />
             </p>
             <h1 className="font-editorial text-3xl md:text-4xl font-medium">
               Refleksi {MONTH_NAMES_ID[safeMonth - 1]} Belum Ditulis
@@ -181,7 +241,7 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
                 Tulis di Studio Kreator
               </Button>
             </div>
-          </div>
+          </TiltSpotlightCard>
         </BlurFadeReveal>
       )}
 
@@ -205,17 +265,20 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
                 <TiltSpotlightCard
                   cursorLabel="Baca"
                   maxTilt={2.5}
+                  borderGlow
                   className="h-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm hover:border-[#B99B69] transition-colors"
                 >
                   <button
                     type="button"
                     onClick={() => onNavigate(`/calendar?month=${safeMonth}&date=${st.story_date}&story=${st.slug}`)}
-                    className="w-full h-full p-4 text-left space-y-1 cursor-pointer"
+                    className="group w-full h-full p-4 text-left space-y-1 cursor-pointer"
                   >
                     <p className="font-mono-meta text-xs text-[#B99B69]">
                       {formatIndonesianDate(st.story_date)}
                     </p>
-                    <p className="font-editorial text-xl font-medium">{st.title}</p>
+                    <p className="font-editorial text-xl font-medium group-hover:text-[#B99B69] transition-colors">
+                      {st.title}
+                    </p>
                     {st.subtitle && <p className="text-xs text-[var(--text-muted)] line-clamp-1">{st.subtitle}</p>}
                   </button>
                 </TiltSpotlightCard>

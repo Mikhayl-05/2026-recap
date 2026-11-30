@@ -1,19 +1,29 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useMotionValue, useSpring } from 'motion/react';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import { DEMO_IMAGES } from '../../lib/seed/demoData';
 import { useMotionSettings } from '../motion/MotionProvider';
 import { ChronicleOrb3D } from '../motion/ChronicleOrb3D';
+import { AmbientParticlesCanvas } from '../motion/AmbientParticlesCanvas';
 import { MagneticWrapper } from '../motion/InteractivePrimitives';
-import { SplitTextReveal } from '../motion/TextChoreography';
+import { ScrambleText, SplitTextReveal } from '../motion/TextChoreography';
 
 interface IntroPageProps {
   onEnterArchive: () => void;
 }
 
+const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
+
 export function IntroPage({ onEnterArchive }: IntroPageProps) {
-  const { prefersReducedMotion } = useMotionSettings();
+  const { prefersReducedMotion, isFinePointer } = useMotionSettings();
   const [step, setStep] = useState(() => (prefersReducedMotion ? 5 : 0));
+  const [exiting, setExiting] = useState(false);
+  const enteredRef = useRef(false);
+
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const bgX = useSpring(mouseX, { stiffness: 90, damping: 24 });
+  const bgY = useSpring(mouseY, { stiffness: 90, damping: 24 });
 
   useEffect(() => {
     if (prefersReducedMotion) {
@@ -21,32 +31,71 @@ export function IntroPage({ onEnterArchive }: IntroPageProps) {
       return;
     }
     const timers = [
-      window.setTimeout(() => setStep(1), 150),
-      window.setTimeout(() => setStep(2), 520),
-      window.setTimeout(() => setStep(3), 940),
-      window.setTimeout(() => setStep(4), 1360),
-      window.setTimeout(() => setStep(5), 1780),
+      window.setTimeout(() => setStep(1), 140),
+      window.setTimeout(() => setStep(2), 480),
+      window.setTimeout(() => setStep(3), 900),
+      window.setTimeout(() => setStep(4), 1300),
+      window.setTimeout(() => setStep(5), 1680),
     ];
     return () => timers.forEach(clearTimeout);
   }, [prefersReducedMotion]);
 
-  const handleEnter = () => {
+  const handleEnter = useCallback(() => {
+    if (enteredRef.current) return;
+    enteredRef.current = true;
     try {
       sessionStorage.setItem('tyil_intro_seen_2026', '1');
     } catch {
       // ignore storage errors
     }
-    onEnterArchive();
+    if (prefersReducedMotion) {
+      onEnterArchive();
+      return;
+    }
+    setExiting(true);
+    window.setTimeout(() => {
+      onEnterArchive();
+    }, 340);
+  }, [onEnterArchive, prefersReducedMotion]);
+
+  // Allow gentle scroll-down or wheel gesture after intro settles to enter archive naturally
+  useEffect(() => {
+    if (step < 5) return;
+    let wheelAccum = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY > 0) {
+        wheelAccum += e.deltaY;
+        if (wheelAccum > 160) {
+          handleEnter();
+        }
+      }
+    };
+    window.addEventListener('wheel', onWheel, { passive: true });
+    return () => window.removeEventListener('wheel', onWheel);
+  }, [step, handleEnter]);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion || !isFinePointer) return;
+    const nx = e.clientX / window.innerWidth - 0.5;
+    const ny = e.clientY / window.innerHeight - 0.5;
+    mouseX.set(-nx * 18);
+    mouseY.set(-ny * 14);
   };
 
   return (
-    <div className="dark relative min-h-screen w-full overflow-hidden bg-[#171916] text-[#F4F0E7] flex flex-col justify-between">
-      {/* 1. Atmospheric Background */}
+    <motion.div
+      onMouseMove={handleMouseMove}
+      animate={exiting ? { opacity: 0, scale: 1.02, filter: 'blur(6px)' } : { opacity: 1, scale: 1, filter: 'blur(0px)' }}
+      transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+      className="dark relative min-h-screen w-full overflow-hidden bg-[#171916] text-[#F4F0E7] flex flex-col justify-between"
+    >
+      {/* 1. Multi-layer Parallax Atmospheric Background */}
       <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, scale: 1.05 }}
-        animate={{ opacity: 0.34, scale: 1 }}
+        style={prefersReducedMotion ? undefined : { x: bgX, y: bgY }}
+        initial={prefersReducedMotion ? false : { opacity: 0, scale: 1.08 }}
+        animate={{ opacity: 0.34, scale: 1.04 }}
         transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
-        className="absolute inset-0 pointer-events-none"
+        className="absolute inset-[-24px] pointer-events-none"
       >
         <img
           src={DEMO_IMAGES.finale}
@@ -54,70 +103,82 @@ export function IntroPage({ onEnterArchive }: IntroPageProps) {
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#171916]/85 via-[#171916]/60 to-[#171916]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#171916]/85 via-[#171916]/55 to-[#171916]" />
       </motion.div>
+
+      {/* Interactive Ambient Golden Dust & Constellations */}
+      <AmbientParticlesCanvas density={44} connectLines interactive className="z-[1]" />
 
       {/* Selective 3D WebGL Brass Chronometer / Astrolabe */}
       <ChronicleOrb3D
-        className="absolute inset-0 z-[1] flex items-center justify-center"
+        className="absolute inset-0 z-[2] flex items-center justify-center"
         interactive
-        opacity={0.72}
+        opacity={0.78}
       />
 
-      {/* Soft center vignette scrim (no backdrop-filter) for crisp text legibility */}
+      {/* Architectural Crosshair Lines */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2] opacity-20">
+        <div className="absolute left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-[#B99B69] to-transparent" />
+        <div className="absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#B99B69] to-transparent" />
+      </div>
+
+      {/* Soft center vignette scrim for crisp text legibility */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2]"
+        className="pointer-events-none absolute inset-0 z-[3]"
         style={{
           background:
-            'radial-gradient(circle at 50% 50%, rgba(23, 25, 22, 0.72) 0%, rgba(23, 25, 22, 0.25) 36%, transparent 64%)',
+            'radial-gradient(circle at 50% 50%, rgba(23, 25, 22, 0.74) 0%, rgba(23, 25, 22, 0.25) 38%, transparent 66%)',
         }}
       />
 
       {/* Top Skip Action */}
       <header className="relative z-10 flex items-center justify-between px-6 md:px-12 py-6">
-        <motion.span
+        <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: step >= 1 ? 1 : 0 }}
-          transition={{ duration: 0.8 }}
+          transition={{ duration: 0.7 }}
           className="font-mono-meta text-xs tracking-[0.22em] text-[#B99B69]"
         >
-          EDISI ARSIP 2026
-        </motion.span>
-        <button
-          type="button"
-          onClick={handleEnter}
-          className="text-xs font-medium tracking-wider text-[#A6A49B] hover:text-[#F4F0E7] transition-colors cursor-pointer"
-        >
-          Lewati Intro
-        </button>
+          {step >= 1 && <ScrambleText text="EDISI ARSIP 2026" immediate />}
+        </motion.div>
+
+        <MagneticWrapper strength={3}>
+          <button
+            type="button"
+            onClick={handleEnter}
+            className="text-xs font-medium tracking-wider text-[#A6A49B] hover:text-[#F4F0E7] transition-colors cursor-pointer px-2 py-1"
+          >
+            Lewati Intro
+          </button>
+        </MagneticWrapper>
       </header>
 
       {/* Center Sequential Reveal */}
-      <main className="relative z-10 mx-auto max-w-4xl px-6 text-center space-y-7 py-12">
-        {/* 2. Logo muncul halus */}
-        <motion.p
+      <main className="relative z-10 mx-auto max-w-4xl px-6 text-center space-y-7 py-10">
+        {/* 2. Logo muncul dengan scramble archival */}
+        <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: step >= 1 ? 1 : 0, y: step >= 1 ? 0 : 10 }}
           transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-          className="font-mono-meta text-xs md:text-sm tracking-[0.32em] text-[#E7DFD0]"
+          className="font-mono-meta text-xs md:text-sm tracking-[0.34em] text-[#E7DFD0]"
         >
-          THE YEAR I LIVED
-        </motion.p>
+          {step >= 1 && <ScrambleText text="THE YEAR I LIVED" immediate durationMs={720} />}
+        </motion.div>
 
-        {/* 3. Angka 2026 tampil dengan text reveal */}
-        <motion.h1
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 24, filter: 'blur(6px)' }}
-          animate={{
-            opacity: step >= 2 ? 1 : 0,
-            y: step >= 2 ? 0 : 24,
-            filter: step >= 2 ? 'blur(0px)' : 'blur(6px)',
-          }}
-          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-          className="font-editorial text-7xl sm:text-8xl md:text-[10rem] font-normal leading-none tracking-tight text-[#F4F0E7] tabular-nums"
-        >
-          2026.
-        </motion.h1>
+        {/* 3. Angka 2026 tampil dengan character reveal + metallic gold shimmer */}
+        <div className="min-h-[6rem] sm:min-h-[7rem] md:min-h-[10rem] flex items-center justify-center">
+          {step >= 2 && (
+            <SplitTextReveal
+              as="h1"
+              mode="char"
+              text="2026."
+              immediate
+              stagger={0.055}
+              className="font-editorial text-7xl sm:text-8xl md:text-[10.5rem] font-normal leading-none tracking-tight tabular-nums text-gold-shimmer"
+            />
+          )}
+        </div>
 
         {/* 4. Tagline muncul */}
         <div className="min-h-[2.5rem]">
@@ -133,8 +194,12 @@ export function IntroPage({ onEnterArchive }: IntroPageProps) {
 
         {/* 5. Intro text muncul */}
         <motion.p
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: step >= 4 ? 1 : 0, y: step >= 4 ? 0 : 12 }}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12, filter: 'blur(4px)' }}
+          animate={{
+            opacity: step >= 4 ? 1 : 0,
+            y: step >= 4 ? 0 : 12,
+            filter: step >= 4 ? 'blur(0px)' : 'blur(4px)',
+          }}
           transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
           className="text-sm sm:text-base tracking-wide text-[#A6A49B] max-w-md mx-auto"
         >
@@ -153,17 +218,36 @@ export function IntroPage({ onEnterArchive }: IntroPageProps) {
               type="button"
               data-cursor="Masuk"
               onClick={handleEnter}
-              className="inline-flex items-center gap-3 border border-[#B99B69] bg-[#B99B69] text-[#171916] px-8 py-4 text-xs sm:text-sm font-semibold tracking-[0.16em] hover:bg-[#cbb081] transition-colors rounded-sm cursor-pointer"
+              className="group inline-flex items-center gap-3 border border-[#B99B69] bg-[#B99B69] text-[#171916] px-8 py-4 text-xs sm:text-sm font-semibold tracking-[0.16em] hover:bg-[#cbb081] transition-colors rounded-sm cursor-pointer"
             >
               <span>MASUK KE ARSIP</span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </button>
           </MagneticWrapper>
         </motion.div>
       </main>
 
-      {/* Scroll Indicator Footer */}
-      <footer className="relative z-10 flex flex-col items-center gap-2 pb-8 text-[#A6A49B]">
+      {/* Interactive 12-Month Horizon Strip & Scroll Indicator Footer */}
+      <footer className="relative z-10 flex flex-col items-center gap-5 pb-7 px-6 text-[#A6A49B]">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: step >= 5 ? 1 : 0 }}
+          transition={{ duration: 0.8 }}
+          className="hidden sm:flex items-center gap-3 font-mono-meta text-[10px] tracking-[0.2em]"
+        >
+          {MONTHS_SHORT.map((m, i) => (
+            <button
+              key={m}
+              type="button"
+              onClick={handleEnter}
+              className="px-1.5 py-0.5 text-[#A6A49B]/70 hover:text-[#B99B69] hover:-translate-y-0.5 transition-all cursor-pointer"
+              aria-label={`Masuk ke arsip ${m} 2026`}
+            >
+              {String(i + 1).padStart(2, '0')}·{m}
+            </button>
+          ))}
+        </motion.div>
+
         <button
           type="button"
           onClick={handleEnter}
@@ -178,6 +262,6 @@ export function IntroPage({ onEnterArchive }: IntroPageProps) {
           </motion.span>
         </button>
       </footer>
-    </div>
+    </motion.div>
   );
 }

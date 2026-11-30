@@ -1,11 +1,19 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
+import React, { useEffect, useState } from 'react';
+import { motion, useMotionValue, useSpring } from 'motion/react';
 import { ArrowRight, BookOpen, Calendar, Sparkles } from 'lucide-react';
 import type { MonthOverviewCard, SiteSettings, Story } from '../../types/archive';
 import { DEMO_IMAGES } from '../../lib/seed/demoData';
 import { formatIndonesianDate } from '../../lib/calendar/calendar2026';
 import { EditorialImage } from '../ui/EditorialImage';
-import { AnimatedCounter, BlurFadeReveal, SplitTextReveal } from '../motion/TextChoreography';
+import { AmbientParticlesCanvas } from '../motion/AmbientParticlesCanvas';
+import { useMotionSettings } from '../motion/MotionProvider';
+import {
+  AnimatedCounter,
+  BlurFadeReveal,
+  ScrambleText,
+  ScrollKineticText,
+  SplitTextReveal,
+} from '../motion/TextChoreography';
 import {
   ChronicleDivider,
   ClipReveal,
@@ -38,9 +46,15 @@ interface YearOverviewPageProps {
 }
 
 export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
+  const { prefersReducedMotion, isFinePointer } = useMotionSettings();
   const [data, setData] = useState<OverviewPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
+
+  const heroMouseX = useMotionValue(0);
+  const heroMouseY = useMotionValue(0);
+  const heroImgX = useSpring(heroMouseX, { stiffness: 110, damping: 24 });
+  const heroImgY = useSpring(heroMouseY, { stiffness: 110, damping: 24 });
 
   useEffect(() => {
     let active = true;
@@ -60,6 +74,20 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
     };
   }, []);
 
+  const handleHeroPointerMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (prefersReducedMotion || !isFinePointer) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    heroMouseX.set(-nx * 14);
+    heroMouseY.set(-ny * 10);
+  };
+
+  const handleHeroPointerLeave = () => {
+    heroMouseX.set(0);
+    heroMouseY.set(0);
+  };
+
   if (loading || !data) {
     return (
       <div className="mx-auto max-w-7xl px-6 py-16 space-y-10 animate-pulse">
@@ -73,16 +101,42 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
     );
   }
 
+  const statRows = [
+    { label: 'Hari dalam Tahun 2026', value: data.stats.total_days, suffix: '', pct: 100 },
+    {
+      label: 'Cerita Terarsipkan',
+      value: data.stats.total_stories,
+      suffix: '',
+      pct: Math.min(100, Math.max(18, data.stats.total_stories * 8)),
+    },
+    {
+      label: 'Tanggal Bermomen',
+      value: data.stats.covered_days,
+      suffix: '',
+      pct: Math.min(100, Math.max(15, Math.round((data.stats.covered_days / 365) * 100) * 3)),
+    },
+    {
+      label: 'Refleksi Bulanan',
+      value: data.stats.total_reflections,
+      suffix: ' / 12',
+      pct: Math.round((data.stats.total_reflections / 12) * 100),
+    },
+  ];
+
   return (
     <div className="space-y-20 pb-16">
-      {/* HERO 2026 — Split Editorial Layout */}
-      <section className="mx-auto max-w-7xl px-6 pt-10 md:pt-14">
+      {/* HERO 2026 — Split Editorial Layout with pointer-reactive depth */}
+      <section
+        onMouseMove={handleHeroPointerMove}
+        onMouseLeave={handleHeroPointerLeave}
+        className="mx-auto max-w-7xl px-6 pt-10 md:pt-14"
+      >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-between space-y-8 py-4">
             <div className="space-y-5">
               <BlurFadeReveal immediate delay={0.02}>
                 <p className="font-mono-meta text-xs tracking-[0.2em] text-[#B99B69]">
-                  ARSIP PERJALANAN · 2026
+                  <ScrambleText text="ARSIP PERJALANAN · 2026" immediate />
                 </p>
               </BlurFadeReveal>
 
@@ -114,9 +168,9 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
                     type="button"
                     data-cursor="Jelajah"
                     onClick={() => onNavigate('/calendar')}
-                    className="inline-flex items-center gap-2.5 bg-[#171916] text-[#F4F0E7] dark:bg-[#F4F0E7] dark:text-[#171916] px-6 py-3.5 text-sm font-medium rounded-sm hover:opacity-90 transition-opacity cursor-pointer"
+                    className="group inline-flex items-center gap-2.5 bg-[#171916] text-[#F4F0E7] dark:bg-[#F4F0E7] dark:text-[#171916] px-6 py-3.5 text-sm font-medium rounded-sm hover:opacity-92 transition-opacity cursor-pointer"
                   >
-                    <Calendar className="h-4 w-4" />
+                    <Calendar className="h-4 w-4 transition-transform duration-300 group-hover:rotate-[-8deg]" />
                     <span>Jelajahi Kalender 2026</span>
                   </button>
                 </MagneticWrapper>
@@ -126,10 +180,10 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
                     type="button"
                     data-cursor="Baca"
                     onClick={() => onNavigate('/the-year')}
-                    className="inline-flex items-center gap-2 border border-[var(--border-hairline)] px-6 py-3.5 text-sm font-medium rounded-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                    className="group inline-flex items-center gap-2 border border-[var(--border-hairline)] px-6 py-3.5 text-sm font-medium rounded-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:border-[#B99B69]/55 transition-colors cursor-pointer"
                   >
                     <span>Baca Rangkuman Tahun</span>
-                    <ArrowRight className="h-4 w-4 text-[#B99B69]" />
+                    <ArrowRight className="h-4 w-4 text-[#B99B69] transition-transform duration-300 group-hover:translate-x-1" />
                   </button>
                 </MagneticWrapper>
               </div>
@@ -137,15 +191,30 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
           </div>
 
           <div className="lg:col-span-6">
-            <ClipReveal immediate delay={0.14} className="h-full min-h-[340px] lg:min-h-[460px] rounded-sm border border-[var(--border-hairline)]">
-              <ParallaxFrame offsetY={20} className="h-full">
-                <EditorialImage
-                  src={DEMO_IMAGES.hero}
-                  alt="Meja kerja jurnal dan arsip 2026"
-                  title="THE YEAR I LIVED · 2026"
-                  className="h-full min-h-[340px] lg:min-h-[460px]"
-                />
+            <ClipReveal
+              immediate
+              direction="bottom"
+              delay={0.14}
+              className="group relative h-full min-h-[340px] lg:min-h-[460px] rounded-sm border border-[var(--border-hairline)]"
+            >
+              <ParallaxFrame offsetY={20} scaleRange={[1.05, 1.1]} className="h-full">
+                <motion.div
+                  style={prefersReducedMotion ? undefined : { x: heroImgX, y: heroImgY }}
+                  className="h-full w-full scale-[1.04]"
+                >
+                  <EditorialImage
+                    src={DEMO_IMAGES.hero}
+                    alt="Meja kerja jurnal dan arsip 2026"
+                    title="THE YEAR I LIVED · 2026"
+                    className="h-full min-h-[340px] lg:min-h-[460px]"
+                    imgClassName="transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                </motion.div>
               </ParallaxFrame>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 border border-[#B99B69]/0 group-hover:border-[#B99B69]/35 transition-colors duration-500"
+              />
             </ClipReveal>
           </div>
         </div>
@@ -153,30 +222,28 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
         {/* Full-width Year Statistics Strip below split hero */}
         <BlurFadeReveal immediate delay={0.44}>
           <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-b border-[var(--border-hairline)] py-6">
-            <div className="space-y-1">
-              <p className="font-editorial text-3xl md:text-4xl font-medium tabular-nums">
-                <AnimatedCounter value={data.stats.total_days} durationMs={950} />
-              </p>
-              <p className="text-xs text-[var(--text-muted)]">Hari dalam Tahun 2026</p>
-            </div>
-            <div className="space-y-1">
-              <p className="font-editorial text-3xl md:text-4xl font-medium tabular-nums">
-                <AnimatedCounter value={data.stats.total_stories} durationMs={800} />
-              </p>
-              <p className="text-xs text-[var(--text-muted)]">Cerita Terarsipkan</p>
-            </div>
-            <div className="space-y-1">
-              <p className="font-editorial text-3xl md:text-4xl font-medium tabular-nums">
-                <AnimatedCounter value={data.stats.covered_days} durationMs={850} />
-              </p>
-              <p className="text-xs text-[var(--text-muted)]">Tanggal Bermomen</p>
-            </div>
-            <div className="space-y-1">
-              <p className="font-editorial text-3xl md:text-4xl font-medium tabular-nums">
-                <AnimatedCounter value={data.stats.total_reflections} durationMs={750} /> / 12
-              </p>
-              <p className="text-xs text-[var(--text-muted)]">Refleksi Bulanan</p>
-            </div>
+            {statRows.map((stat, idx) => (
+              <motion.div
+                key={stat.label}
+                whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+                transition={{ duration: 0.2 }}
+                className="group space-y-2"
+              >
+                <p className="font-editorial text-3xl md:text-4xl font-medium tabular-nums">
+                  <AnimatedCounter value={stat.value} suffix={stat.suffix} durationMs={850 + idx * 80} />
+                </p>
+                <p className="text-xs text-[var(--text-muted)]">{stat.label}</p>
+                <div className="h-[1.5px] w-full bg-[var(--border-hairline)] overflow-hidden">
+                  <motion.div
+                    initial={prefersReducedMotion ? false : { scaleX: 0 }}
+                    animate={{ scaleX: stat.pct / 100 }}
+                    transition={{ duration: 1.0, delay: 0.55 + idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                    style={{ originX: 0 }}
+                    className="h-full w-full bg-[#B99B69]/80 group-hover:bg-[#B99B69] transition-colors"
+                  />
+                </div>
+              </motion.div>
+            ))}
           </div>
         </BlurFadeReveal>
       </section>
@@ -186,7 +253,9 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
         <BlurFadeReveal>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
             <div className="space-y-1.5">
-              <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">DUA BELAS BABAK</p>
+              <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">
+                <ScrambleText text="DUA BELAS BABAK" />
+              </p>
               <h2 className="font-editorial text-3xl md:text-4xl font-medium text-balance">
                 Kalender Babak Januari – Desember 2026
               </h2>
@@ -203,15 +272,16 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
             return (
               <motion.div
                 key={m.month}
-                initial={{ opacity: 0, y: 18 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-40px' }}
-                transition={{ duration: 0.45, delay: (idx % 4) * 0.055, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.48, delay: (idx % 4) * 0.055, ease: [0.16, 1, 0.3, 1] }}
               >
                 <TiltSpotlightCard
                   cursorLabel="Buka"
-                  maxTilt={3}
-                  className="h-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden hover:border-[#B99B69]/55 transition-colors"
+                  maxTilt={3.2}
+                  borderGlow
+                  className="h-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden hover:border-[#B99B69]/60 transition-colors"
                 >
                   <article
                     onMouseEnter={() => setHoveredMonth(m.month)}
@@ -229,19 +299,19 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
                           alt={`Sampul bulan ${m.name} 2026`}
                           title={`${m.name} 2026`}
                           className="h-full w-full"
-                          imgClassName="transition-transform duration-700 group-hover:scale-105"
+                          imgClassName="grayscale-[18%] group-hover:grayscale-0 transition-all duration-700 group-hover:scale-106"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#171916]/85 via-[#171916]/25 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#171916]/88 via-[#171916]/25 to-transparent" />
                         <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between text-[#F4F0E7]">
-                          <div>
+                          <div className="transition-transform duration-300 group-hover:-translate-y-0.5">
                             <span className="font-mono-meta text-[11px] tracking-widest text-[#B99B69] block">
                               {String(m.month).padStart(2, '0')} · 2026
                             </span>
                             <h3 className="font-editorial text-2xl font-medium leading-tight">{m.name}</h3>
                           </div>
                           <ArrowRight
-                            className={`h-4 w-4 text-[#B99B69] transition-transform duration-200 ${
-                              isHovered ? 'translate-x-1' : ''
+                            className={`h-4 w-4 text-[#B99B69] transition-transform duration-300 ${
+                              isHovered ? 'translate-x-1.5' : ''
                             }`}
                           />
                         </div>
@@ -283,25 +353,33 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
         </div>
       </section>
 
-      {/* FEATURED MEMORIES — ATMOSPHERIC DARK SECTION */}
-      <section className="bg-[#171916] text-[#F4F0E7] py-16 md:py-24 px-6">
-        <div className="mx-auto max-w-7xl space-y-10">
+      {/* FEATURED MEMORIES — ATMOSPHERIC DARK SECTION WITH AMBIENT PARTICLES */}
+      <section className="relative overflow-hidden bg-[#171916] text-[#F4F0E7] py-16 md:py-24 px-6">
+        <AmbientParticlesCanvas density={28} connectLines={false} interactive />
+
+        <div className="relative z-10 mx-auto max-w-7xl space-y-10">
           <BlurFadeReveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#F4F0E7]/12 pb-6">
               <div className="space-y-1.5">
-                <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">KENANGAN PILIHAN</p>
-                <h2 className="font-editorial text-3xl md:text-5xl font-medium">
-                  Sorotan Momen 2026
-                </h2>
+                <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">
+                  <ScrambleText text="KENANGAN PILIHAN" />
+                </p>
+                <ScrollKineticText shiftX={14}>
+                  <h2 className="font-editorial text-3xl md:text-5xl font-medium">
+                    Sorotan Momen 2026
+                  </h2>
+                </ScrollKineticText>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('/calendar')}
-                className="inline-flex items-center gap-2 text-sm text-[#E7DFD0] hover:text-[#B99B69] transition-colors cursor-pointer"
-              >
-                <span>Lihat Semua di Kalender</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              <MagneticWrapper strength={3}>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/calendar')}
+                  className="group inline-flex items-center gap-2 text-sm text-[#E7DFD0] hover:text-[#B99B69] transition-colors cursor-pointer"
+                >
+                  <span>Lihat Semua di Kalender</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </button>
+              </MagneticWrapper>
             </div>
           </BlurFadeReveal>
 
@@ -310,47 +388,57 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
               {data.featured_stories.map((story, idx) => (
                 <motion.div
                   key={story.id}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-40px' }}
-                  transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.52, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
                 >
                   <TiltSpotlightCard
                     cursorLabel="Baca"
-                    maxTilt={2.5}
-                    spotlightColor="rgba(185, 155, 105, 0.16)"
-                    className="h-full border border-[#F4F0E7]/12 bg-[#292B26]/55 rounded-sm overflow-hidden hover:border-[#B99B69]/60 transition-colors"
+                    maxTilt={2.8}
+                    borderGlow
+                    spotlightColor="rgba(185, 155, 105, 0.18)"
+                    className="h-full border border-[#F4F0E7]/12 bg-[#292B26]/55 rounded-sm overflow-hidden hover:border-[#B99B69]/65 transition-colors"
                   >
                     <button
                       type="button"
                       onClick={() => onNavigate(`/calendar?date=${story.story_date}&story=${story.slug}`)}
                       className="group w-full h-full text-left flex flex-col cursor-pointer"
                     >
-                      <EditorialImage
-                        src={story.cover_image_url}
-                        alt={story.title}
-                        title={story.title}
-                        aspectClass="aspect-[16/9]"
-                        imgClassName="transition-transform duration-700 group-hover:scale-105"
-                      />
-                      <div className="p-6 space-y-3">
-                        <div className="flex items-center gap-2 font-mono-meta text-xs text-[#A6A49B]">
-                          <span>{formatIndonesianDate(story.story_date)}</span>
-                          {story.category_name && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-[#B99B69]">{story.category_name}</span>
-                            </>
+                      <div className="relative overflow-hidden">
+                        <EditorialImage
+                          src={story.cover_image_url}
+                          alt={story.title}
+                          title={story.title}
+                          aspectClass="aspect-[16/9]"
+                          imgClassName="grayscale-[15%] group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#171916]/60 via-transparent to-transparent opacity-70 group-hover:opacity-40 transition-opacity duration-500" />
+                      </div>
+                      <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2 font-mono-meta text-xs text-[#A6A49B]">
+                            <span>{formatIndonesianDate(story.story_date)}</span>
+                            {story.category_name && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-[#B99B69]">{story.category_name}</span>
+                              </>
+                            )}
+                          </div>
+                          <h3 className="font-editorial text-2xl md:text-3xl font-medium text-[#F4F0E7] group-hover:text-[#B99B69] transition-colors">
+                            {story.title}
+                          </h3>
+                          {story.subtitle && (
+                            <p className="text-sm text-[#A6A49B] line-clamp-2 leading-relaxed">
+                              {story.subtitle}
+                            </p>
                           )}
                         </div>
-                        <h3 className="font-editorial text-2xl md:text-3xl font-medium text-[#F4F0E7] group-hover:text-[#B99B69] transition-colors">
-                          {story.title}
-                        </h3>
-                        {story.subtitle && (
-                          <p className="text-sm text-[#A6A49B] line-clamp-2 leading-relaxed">
-                            {story.subtitle}
-                          </p>
-                        )}
+                        <span className="inline-flex items-center gap-1.5 text-xs font-mono-meta text-[#B99B69] pt-2">
+                          <span>Buka Arsip Cerita</span>
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1.5" />
+                        </span>
                       </div>
                     </button>
                   </TiltSpotlightCard>
@@ -373,46 +461,54 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
       <section className="mx-auto max-w-7xl px-6 space-y-8">
         <ChronicleDivider label="PENUTUP TAHUN" gold />
 
-        <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          <div className="lg:col-span-5">
-            <ClipReveal className="h-full min-h-[280px]">
-              <EditorialImage
-                src={data.yearly_preview?.cover_image_url || DEMO_IMAGES.finale}
-                alt="Penutup perjalanan 2026"
-                title="THE YEAR I LIVED · 2026"
-                className="h-full min-h-[280px]"
-              />
-            </ClipReveal>
-          </div>
-          <div className="lg:col-span-7 p-8 md:p-12 flex flex-col justify-between space-y-6">
-            <BlurFadeReveal className="space-y-4">
-              <span className="inline-flex items-center gap-2 font-mono-meta text-xs tracking-widest text-[#B99B69]">
-                <Sparkles className="h-3.5 w-3.5" />
-                BABAK PENUTUP
-              </span>
-              <h2 className="font-editorial text-3xl md:text-4xl font-medium text-balance">
-                {data.yearly_preview?.title || 'Refleksi Akhir Tahun 2026'}
-              </h2>
-              <p className="text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-2xl">
-                {data.yearly_preview?.opening_note ||
-                  'Saksikan rangkuman dua belas bulan, pencapaian, tantangan, dan surat pribadi untuk menutup perjalanan sepanjang 2026.'}
-              </p>
-            </BlurFadeReveal>
-            <div>
-              <MagneticWrapper strength={5} sheen className="rounded-sm">
-                <button
-                  type="button"
-                  data-cursor="Buka"
-                  onClick={() => onNavigate('/the-year')}
-                  className="inline-flex items-center gap-2 bg-[#B99B69] text-[#171916] px-6 py-3 text-sm font-semibold rounded-sm hover:bg-[#cbb081] transition-colors cursor-pointer"
-                >
-                  <span>Buka Refleksi Tahunan</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </MagneticWrapper>
+        <TiltSpotlightCard
+          maxTilt={1.5}
+          borderGlow
+          className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            <div className="lg:col-span-5">
+              <ClipReveal direction="left" className="h-full min-h-[280px]">
+                <ParallaxFrame offsetY={16} className="h-full">
+                  <EditorialImage
+                    src={data.yearly_preview?.cover_image_url || DEMO_IMAGES.finale}
+                    alt="Penutup perjalanan 2026"
+                    title="THE YEAR I LIVED · 2026"
+                    className="h-full min-h-[280px]"
+                  />
+                </ParallaxFrame>
+              </ClipReveal>
+            </div>
+            <div className="lg:col-span-7 p-8 md:p-12 flex flex-col justify-between space-y-6">
+              <BlurFadeReveal className="space-y-4">
+                <span className="inline-flex items-center gap-2 font-mono-meta text-xs tracking-widest text-[#B99B69]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <ScrambleText text="BABAK PENUTUP" />
+                </span>
+                <h2 className="font-editorial text-3xl md:text-4xl font-medium text-balance">
+                  {data.yearly_preview?.title || 'Refleksi Akhir Tahun 2026'}
+                </h2>
+                <p className="text-sm md:text-base text-[var(--text-secondary)] leading-relaxed max-w-2xl">
+                  {data.yearly_preview?.opening_note ||
+                    'Saksikan rangkuman dua belas bulan, pencapaian, tantangan, dan surat pribadi untuk menutup perjalanan sepanjang 2026.'}
+                </p>
+              </BlurFadeReveal>
+              <div>
+                <MagneticWrapper strength={5} sheen className="rounded-sm">
+                  <button
+                    type="button"
+                    data-cursor="Buka"
+                    onClick={() => onNavigate('/the-year')}
+                    className="group inline-flex items-center gap-2 bg-[#B99B69] text-[#171916] px-6 py-3 text-sm font-semibold rounded-sm hover:bg-[#cbb081] transition-colors cursor-pointer"
+                  >
+                    <span>Buka Refleksi Tahunan</span>
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  </button>
+                </MagneticWrapper>
+              </div>
             </div>
           </div>
-        </div>
+        </TiltSpotlightCard>
       </section>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring } from 'motion/react';
 import { ArrowLeft, ArrowRight, BookOpen, Calendar, Moon, Sun, X } from 'lucide-react';
 import type { Story } from '../../types/archive';
 import { formatIndonesianDate } from '../../lib/calendar/calendar2026';
@@ -7,7 +7,8 @@ import { EditorialImage } from '../ui/EditorialImage';
 import { StoryBlockRenderer } from './StoryBlockRenderer';
 import { cn } from '../../lib/utils/cn';
 import { useMotionSettings } from '../motion/MotionProvider';
-import { ClipReveal } from '../motion/InteractivePrimitives';
+import { ClipReveal, TiltSpotlightCard } from '../motion/InteractivePrimitives';
+import { ScrambleText, SplitTextReveal } from '../motion/TextChoreography';
 
 interface StorySidepanelProps {
   open: boolean;
@@ -29,8 +30,8 @@ export function StorySidepanel({
   onClose,
 }: StorySidepanelProps) {
   const { prefersReducedMotion, setScrollLocked } = useMotionSettings();
-  // Story Sidepanel defaults to atmospheric dark documentary mode, with instant toggle
   const [darkReading, setDarkReading] = useState(true);
+  const [readPct, setReadPct] = useState(0);
   const asideRef = useRef<HTMLElement>(null);
 
   const { scrollYProgress } = useScroll({
@@ -40,6 +41,10 @@ export function StorySidepanel({
     stiffness: 240,
     damping: 32,
     restDelta: 0.001,
+  });
+
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    setReadPct(Math.round(v * 100));
   });
 
   useEffect(() => {
@@ -85,15 +90,15 @@ export function StorySidepanel({
             className="fixed inset-0 bg-[#171916]/65 backdrop-blur-[2px]"
           />
 
-          {/* Slide-in Panel: 45-55% width on desktop, full-screen on mobile */}
+          {/* Slide-in Panel */}
           <motion.aside
             ref={asideRef}
             initial={prefersReducedMotion ? { opacity: 0 } : { x: '100%', opacity: 0.7 }}
             animate={{ x: 0, opacity: 1 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { x: '100%', opacity: 0.7 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              'relative z-10 w-full md:w-[54vw] lg:w-[48vw] max-w-3xl h-full overflow-y-auto shadow-2xl border-l transition-colors',
+              'relative z-10 w-full md:w-[54vw] lg:w-[48vw] max-w-3xl h-full overflow-y-auto shadow-2xl border-l transition-colors duration-300',
               darkReading
                 ? 'dark bg-[#171916] text-[#F4F0E7] border-[#F4F0E7]/12'
                 : 'bg-[#F4F0E7] text-[#171916] border-[#171916]/12'
@@ -102,7 +107,7 @@ export function StorySidepanel({
             {/* Top sticky control bar + drawer reading progress */}
             <div
               className={cn(
-                'sticky top-0 z-20 border-b backdrop-blur-md',
+                'sticky top-0 z-20 border-b backdrop-blur-md transition-colors duration-300',
                 darkReading
                   ? 'bg-[#171916]/90 border-[#F4F0E7]/12'
                   : 'bg-[#F4F0E7]/90 border-[#171916]/12'
@@ -112,6 +117,11 @@ export function StorySidepanel({
                 <div className="flex items-center gap-2 text-xs font-mono-meta text-[#B99B69] truncate">
                   <Calendar className="h-3.5 w-3.5 shrink-0" />
                   <span>{selectedDate ? formatIndonesianDate(selectedDate) : 'Arsip 2026'}</span>
+                  {activeStory && !prefersReducedMotion && (
+                    <span className="text-[10px] text-[var(--text-muted)] tabular-nums ml-1">
+                      · {readPct}%
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
@@ -121,7 +131,31 @@ export function StorySidepanel({
                     aria-label={darkReading ? 'Baca dalam mode terang' : 'Baca dalam mode gelap'}
                     className="p-2 rounded-sm hover:bg-[var(--bg-surface)]/50 transition-colors cursor-pointer"
                   >
-                    {darkReading ? <Sun className="h-4 w-4 text-[#B99B69]" /> : <Moon className="h-4 w-4" />}
+                    <AnimatePresence mode="wait" initial={false}>
+                      {darkReading ? (
+                        <motion.span
+                          key="sun"
+                          initial={{ opacity: 0, rotate: -45, scale: 0.8 }}
+                          animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                          exit={{ opacity: 0, rotate: 45, scale: 0.8 }}
+                          transition={{ duration: 0.18 }}
+                          className="inline-flex"
+                        >
+                          <Sun className="h-4 w-4 text-[#B99B69]" />
+                        </motion.span>
+                      ) : (
+                        <motion.span
+                          key="moon"
+                          initial={{ opacity: 0, rotate: 45, scale: 0.8 }}
+                          animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                          exit={{ opacity: 0, rotate: -45, scale: 0.8 }}
+                          transition={{ duration: 0.18 }}
+                          className="inline-flex"
+                        >
+                          <Moon className="h-4 w-4" />
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
                   </button>
                   <button
                     type="button"
@@ -145,7 +179,7 @@ export function StorySidepanel({
             </div>
 
             <div className="p-6 md:p-10 space-y-8">
-              {/* Multi-story selector when a date has multiple stories */}
+              {/* Multi-story selector */}
               {storiesForDate.length > 1 && (
                 <div className="space-y-2 pb-5 border-b border-[var(--border-hairline)]">
                   <p className="font-mono-meta text-[11px] tracking-wider text-[var(--text-muted)]">
@@ -181,10 +215,9 @@ export function StorySidepanel({
                     transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                     className="space-y-8"
                   >
-                    {/* Story header */}
                     <header className="space-y-4">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] font-mono-meta">
-                        <span>{formatIndonesianDate(activeStory.story_date)}</span>
+                        <ScrambleText text={formatIndonesianDate(activeStory.story_date)} immediate />
                         {activeStory.category_name && (
                           <>
                             <span aria-hidden="true">·</span>
@@ -199,9 +232,12 @@ export function StorySidepanel({
                         )}
                       </div>
 
-                      <h2 className="font-editorial text-3xl md:text-4xl font-medium leading-tight text-balance">
-                        {activeStory.title}
-                      </h2>
+                      <SplitTextReveal
+                        as="h2"
+                        text={activeStory.title}
+                        immediate
+                        className="font-editorial text-3xl md:text-4xl font-medium leading-tight text-balance"
+                      />
 
                       {activeStory.subtitle && (
                         <p className="text-base text-[var(--text-secondary)] leading-relaxed">
@@ -211,7 +247,7 @@ export function StorySidepanel({
                     </header>
 
                     {activeStory.cover_image_url && (
-                      <ClipReveal immediate className="rounded-sm border border-[var(--border-hairline)]">
+                      <ClipReveal immediate direction="bottom" className="rounded-sm border border-[var(--border-hairline)]">
                         <EditorialImage
                           src={activeStory.cover_image_url}
                           alt={activeStory.title}
@@ -221,10 +257,8 @@ export function StorySidepanel({
                       </ClipReveal>
                     )}
 
-                    {/* Story Dynamic Blocks */}
                     <StoryBlockRenderer blocks={activeStory.blocks} />
 
-                    {/* Closing Note */}
                     {activeStory.closing_note && (
                       <div className="pt-6 border-t border-[var(--border-hairline)]">
                         <p className="font-editorial text-lg italic text-[var(--text-secondary)]">
@@ -233,7 +267,6 @@ export function StorySidepanel({
                       </div>
                     )}
 
-                    {/* Related Stories */}
                     {relatedStories.length > 0 && (
                       <section className="pt-8 border-t border-[var(--border-hairline)] space-y-4">
                         <h3 className="font-mono-meta text-xs tracking-wider text-[var(--text-muted)]">
@@ -241,29 +274,33 @@ export function StorySidepanel({
                         </h3>
                         <div className="grid gap-3">
                           {relatedStories.map((rel) => (
-                            <button
+                            <TiltSpotlightCard
                               key={rel.id}
-                              type="button"
-                              data-cursor="Baca"
-                              onClick={() => onSelectStory(rel)}
-                              className="group flex items-center justify-between gap-4 p-3.5 border border-[var(--border-hairline)] rounded-sm hover:border-[#B99B69] transition-colors text-left cursor-pointer"
+                              cursorLabel="Baca"
+                              maxTilt={2}
+                              className="border border-[var(--border-hairline)] rounded-sm hover:border-[#B99B69] transition-colors"
                             >
-                              <div className="min-w-0 space-y-0.5">
-                                <p className="text-sm font-medium truncate group-hover:text-[#B99B69] transition-colors">
-                                  {rel.title}
-                                </p>
-                                <p className="font-mono-meta text-xs text-[var(--text-muted)]">
-                                  {formatIndonesianDate(rel.story_date)}
-                                </p>
-                              </div>
-                              <ArrowRight className="h-4 w-4 shrink-0 text-[#B99B69] transition-transform group-hover:translate-x-1" />
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() => onSelectStory(rel)}
+                                className="group w-full flex items-center justify-between gap-4 p-3.5 text-left cursor-pointer"
+                              >
+                                <div className="min-w-0 space-y-0.5">
+                                  <p className="text-sm font-medium truncate group-hover:text-[#B99B69] transition-colors">
+                                    {rel.title}
+                                  </p>
+                                  <p className="font-mono-meta text-xs text-[var(--text-muted)]">
+                                    {formatIndonesianDate(rel.story_date)}
+                                  </p>
+                                </div>
+                                <ArrowRight className="h-4 w-4 shrink-0 text-[#B99B69] transition-transform group-hover:translate-x-1" />
+                              </button>
+                            </TiltSpotlightCard>
                           ))}
                         </div>
                       </section>
                     )}
 
-                    {/* Previous / Next Story Navigation */}
                     <nav
                       aria-label="Navigasi antar cerita"
                       className="pt-6 border-t border-[var(--border-hairline)] grid grid-cols-2 gap-4"

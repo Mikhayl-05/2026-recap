@@ -75,7 +75,7 @@ body {
   background-size: 24px 24px;
 }
 
-/* Editorial GPU-composited marquee & dialog polish */
+/* Editorial GPU-composited marquee, shimmer, ripple & dialog polish */
 @keyframes marquee-editorial {
   0% {
     transform: translate3d(0%, 0, 0);
@@ -93,6 +93,78 @@ body {
 
 .animate-marquee-editorial:hover {
   animation-play-state: paused;
+}
+
+@keyframes marquee-editorial-reverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.animate-marquee-reverse {
+  display: flex;
+  width: max-content;
+  animation: marquee-editorial-reverse 46s linear infinite;
+}
+
+.animate-marquee-reverse:hover {
+  animation-play-state: paused;
+}
+
+@keyframes gold-shimmer {
+  0% {
+    background-position: -200% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.text-gold-shimmer {
+  background: linear-gradient(
+    110deg,
+    #f4f0e7 0%,
+    #f4f0e7 36%,
+    #d8bc88 48%,
+    #b99b69 52%,
+    #f4f0e7 64%,
+    #f4f0e7 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gold-shimmer 7s ease-in-out infinite;
+}
+
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.9s ease-in-out infinite;
+}
+
+@keyframes border-beam-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.border-beam-sweep {
+  animation: border-beam-sweep 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @keyframes modal-panel-enter {

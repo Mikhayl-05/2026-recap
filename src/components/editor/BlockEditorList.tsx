@@ -117,8 +117,8 @@ function SortableBlockCard({
       ref={setNodeRef}
       style={style}
       className={cn(
-        'border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm p-4 space-y-3',
-        isDragging && 'opacity-70 ring-1 ring-[#B99B69]'
+        'border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm p-4 space-y-3 transition-colors hover:border-[#B99B69]/45',
+        isDragging && 'opacity-75 ring-1 ring-[#B99B69] shadow-lg'
       )}
     >
       <div className="flex items-center justify-between gap-3 pb-2 border-b border-[var(--border-hairline)]">
@@ -755,9 +755,9 @@ export function BlockEditorList({ blocks, onChange, mediaAssets }: BlockEditorLi
               type="button"
               title={item.hint}
               onClick={() => onChange(reindex([...blocks, createDefaultBlock(item.type, blocks.length)]))}
-              className="inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs rounded-sm hover:border-[#B99B69] hover:text-[#B99B69] transition-colors cursor-pointer"
+              className="group inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs rounded-sm hover:border-[#B99B69] hover:text-[#B99B69] hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
-              <Plus className="h-3 w-3" />
+              <Plus className="h-3 w-3 transition-transform duration-200 group-hover:rotate-90" />
               <span>{item.label}</span>
             </button>
           ))}

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Menu, X } from 'lucide-react';
 import { cn } from '../../lib/utils/cn';
 import { MagneticWrapper } from '../motion/InteractivePrimitives';
+import { useMotionSettings } from '../motion/MotionProvider';
 
 interface SiteHeaderProps {
   currentPath: string;
@@ -19,8 +19,10 @@ const NAV_ITEMS = [
 ];
 
 export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LIVED' }: SiteHeaderProps) {
+  const { prefersReducedMotion } = useMotionSettings();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [hoveredPath, setHoveredPath] = useState<string | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -37,13 +39,21 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
   };
 
   return (
-    <header
+    <motion.header
+      initial={prefersReducedMotion ? false : { y: -16, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       className={cn(
-        'sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/92 backdrop-blur-md transition-shadow duration-300',
-        scrolled && 'shadow-[0_4px_24px_-12px_rgba(23,25,22,0.18)]'
+        'sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/92 backdrop-blur-md transition-all duration-300',
+        scrolled && 'shadow-[0_6px_28px_-14px_rgba(23,25,22,0.22)]'
       )}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4">
+      <div
+        className={cn(
+          'mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 transition-all duration-300',
+          scrolled ? 'py-3' : 'py-4'
+        )}
+      >
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="/"
@@ -56,41 +66,53 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
           {siteTitle}
         </a>
 
-        {/* Zone 2: 5 concise single-line text nav links with shared layoutId underline */}
-        <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-7">
+        {/* Zone 2: 5 concise single-line text nav links with magnetic response & shared layoutId indicators */}
+        <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-6">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.path);
+            const hovered = hoveredPath === item.path;
             return (
-              <a
-                key={item.path}
-                href={item.path}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate(item.path);
-                }}
-                className={cn(
-                  'relative text-sm font-medium whitespace-nowrap shrink-0 transition-colors pb-1',
-                  active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                )}
-              >
-                {item.label}
-                {active && (
-                  <motion.span
-                    layoutId="nav-active-underline"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#B99B69]"
-                  />
-                )}
-              </a>
+              <MagneticWrapper key={item.path} strength={3} className="rounded-sm">
+                <a
+                  href={item.path}
+                  onMouseEnter={() => setHoveredPath(item.path)}
+                  onMouseLeave={() => setHoveredPath(null)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(item.path);
+                  }}
+                  className={cn(
+                    'relative inline-block px-2 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors',
+                    active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  )}
+                >
+                  {hovered && !prefersReducedMotion && (
+                    <motion.span
+                      layoutId="nav-hover-bg"
+                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                      className="absolute inset-0 bg-[var(--bg-surface)]/70 rounded-sm -z-10"
+                    />
+                  )}
+                  <span>{item.label}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-underline"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute bottom-0 left-2 right-2 h-[1.5px] bg-[#B99B69]"
+                    />
+                  )}
+                </a>
+              </MagneticWrapper>
             );
           })}
         </nav>
 
-        {/* Zone 3: 1 Primary CTA + mobile menu toggle */}
+        {/* Zone 3: 1 Primary CTA + animated SVG hamburger toggle */}
         <div className="flex items-center gap-3 shrink-0">
           <MagneticWrapper strength={4} sheen className="hidden sm:inline-block rounded-sm">
             <button
               type="button"
+              data-cursor="Buka"
               onClick={() => onNavigate('/calendar')}
               className="inline-flex items-center justify-center px-4 py-2 text-xs font-medium bg-[#171916] text-[#F4F0E7] dark:bg-[#F4F0E7] dark:text-[#171916] hover:opacity-90 transition-opacity rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -104,31 +126,44 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
             onClick={() => setMobileOpen((o) => !o)}
             className="md:hidden p-2 text-[var(--text-primary)] cursor-pointer transition-transform active:scale-95"
           >
-            <AnimatePresence mode="wait" initial={false}>
-              {mobileOpen ? (
-                <motion.span
-                  key="close"
-                  initial={{ opacity: 0, rotate: -45 }}
-                  animate={{ opacity: 1, rotate: 0 }}
-                  exit={{ opacity: 0, rotate: 45 }}
-                  transition={{ duration: 0.16 }}
-                  className="block"
-                >
-                  <X className="h-5 w-5" />
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="open"
-                  initial={{ opacity: 0, rotate: 45 }}
-                  animate={{ opacity: 1, rotate: 0 }}
-                  exit={{ opacity: 0, rotate: -45 }}
-                  transition={{ duration: 0.16 }}
-                  className="block"
-                >
-                  <Menu className="h-5 w-5" />
-                </motion.span>
-              )}
-            </AnimatePresence>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="overflow-visible">
+              <motion.line
+                x1="3"
+                x2="17"
+                y1="6"
+                y2="6"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                animate={mobileOpen ? { y1: 10, y2: 10, rotate: 45 } : { y1: 6, y2: 6, rotate: 0 }}
+                style={{ transformOrigin: '10px 10px' }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              />
+              <motion.line
+                x1="3"
+                x2="17"
+                y1="10"
+                y2="10"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                animate={mobileOpen ? { opacity: 0, scaleX: 0 } : { opacity: 1, scaleX: 1 }}
+                style={{ transformOrigin: '10px 10px' }}
+                transition={{ duration: 0.16 }}
+              />
+              <motion.line
+                x1="3"
+                x2="17"
+                y1="14"
+                y2="14"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                animate={mobileOpen ? { y1: 10, y2: 10, rotate: -45 } : { y1: 14, y2: 14, rotate: 0 }}
+                style={{ transformOrigin: '10px 10px' }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              />
+            </svg>
           </button>
         </div>
       </div>
@@ -139,17 +174,17 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             aria-label="Navigasi seluler"
             className="md:hidden overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-6"
           >
-            <div className="py-4 flex flex-col gap-3">
+            <div className="py-4 flex flex-col gap-2">
               {NAV_ITEMS.map((item, idx) => (
                 <motion.a
                   key={item.path}
-                  initial={{ opacity: 0, x: -8 }}
+                  initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: idx * 0.04, duration: 0.22 }}
+                  transition={{ delay: idx * 0.045, duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                   href={item.path}
                   onClick={(e) => {
                     e.preventDefault();
@@ -157,17 +192,20 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
                     onNavigate(item.path);
                   }}
                   className={cn(
-                    'py-2 text-sm font-medium border-b border-[var(--border-hairline)]/50',
+                    'py-2.5 text-sm font-medium border-b border-[var(--border-hairline)]/50 flex items-center justify-between',
                     isActive(item.path) ? 'text-[#B99B69]' : 'text-[var(--text-primary)]'
                   )}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  <span className="font-mono-meta text-[10px] text-[var(--text-muted)]">
+                    0{idx + 1}
+                  </span>
                 </motion.a>
               ))}
             </div>
           </motion.nav>
         )}
       </AnimatePresence>
-    </header>
+    </motion.header>
   );
 }
