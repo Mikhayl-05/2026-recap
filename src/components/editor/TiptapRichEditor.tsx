@@ -91,7 +91,7 @@ export function TiptapRichEditor({
               title={tool.label}
               onClick={tool.onClick}
               className={cn(
-                'p-1.5 rounded-sm transition-colors cursor-pointer',
+                'min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-sm transition-colors cursor-pointer',
                 tool.active
                   ? 'bg-[#B99B69] text-[#171916]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'

@@ -98,7 +98,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
   return (
     <div className="dark bg-[#171916] text-[#F4F0E7] min-h-screen">
       {/* 1. Opening: 2026 with subtle parallax + interactive 3D Brass Astrolabe + ambient starlight */}
-      <section className="relative min-h-[78vh] flex items-center justify-center px-6 py-20 overflow-hidden">
+      <section className="relative min-h-[68dvh] sm:min-h-[78vh] flex items-center justify-center px-4 sm:px-6 py-14 sm:py-20 overflow-hidden">
         <ParallaxFrame offsetY={36} scaleRange={[1.05, 1.0]} className="absolute inset-0 opacity-32 pointer-events-none">
           <img
             src={yr?.cover_image_url || DEMO_IMAGES.finale}
@@ -122,7 +122,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
           opacity={0.5}
         />
 
-        <div className="relative z-10 max-w-3xl text-center space-y-6">
+        <div className="relative z-10 max-w-3xl text-center space-y-5 sm:space-y-6">
           <BlurFadeReveal immediate>
             <ScrambleText
               text="01 · PEMBUKAAN 2026"
@@ -137,17 +137,17 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
             text={yr?.title || 'THE YEAR I LIVED · 2026'}
             immediate
             delay={0.08}
-            className="font-editorial text-5xl sm:text-6xl md:text-7xl font-normal text-balance"
+            className="font-editorial text-4xl sm:text-6xl md:text-7xl font-normal text-balance"
           />
 
           <BlurFadeReveal immediate delay={0.22}>
-            <p className="font-editorial text-2xl italic text-[#E7DFD0]">
+            <p className="font-editorial text-xl sm:text-2xl italic text-[#E7DFD0]">
               {yr?.subtitle || 'A year of becoming.'}
             </p>
           </BlurFadeReveal>
 
           <BlurFadeReveal immediate delay={0.3}>
-            <p className="text-base text-[#A6A49B] leading-relaxed max-w-2xl mx-auto">
+            <p className="text-sm sm:text-base text-[#A6A49B] leading-relaxed max-w-2xl mx-auto">
               {yr?.opening_note ||
                 'Sebuah rangkuman utuh tentang dua belas bulan yang telah dijalani, dicatat, dan dimaknai.'}
             </p>
@@ -155,12 +155,12 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
         </div>
       </section>
 
-      {/* Jump Navigation Bar with smooth Lenis anchor scrolling + active tracking */}
+      {/* Jump Navigation Bar: static on mobile to respect sticky height cap, sticky under header on md+ */}
       <nav
         aria-label="Lompat ke bulan 2026"
-        className="sticky top-[65px] z-30 border-t border-b border-[#F4F0E7]/12 bg-[#171916]/90 backdrop-blur-md px-6 py-3 overflow-x-auto"
+        className="md:sticky md:top-[57px] z-30 border-t border-b border-[#F4F0E7]/12 bg-[#171916]/94 backdrop-blur-md px-4 sm:px-6 py-2 sm:py-3 overflow-x-auto no-scrollbar"
       >
-        <div className="mx-auto max-w-7xl flex items-center gap-4 text-xs font-mono-meta">
+        <div className="mx-auto max-w-7xl flex items-center gap-3 sm:gap-4 text-xs font-mono-meta">
           <span className="text-[#B99B69] shrink-0">LOMPAT KE BABAK:</span>
           {data.months.map((m) => {
             const active = activeChapterMonth === m.month;
@@ -174,7 +174,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
                   scrollToElement(`#chapter-month-${m.month}`);
                 }}
                 className={cn(
-                  'relative pb-1 whitespace-nowrap shrink-0 transition-colors',
+                  'relative min-h-[44px] md:min-h-0 inline-flex items-center pb-1 whitespace-nowrap shrink-0 transition-colors',
                   active ? 'text-[#F4F0E7]' : 'text-[#A6A49B] hover:text-[#F4F0E7]'
                 )}
               >
@@ -183,7 +183,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
                   <motion.span
                     layoutId="yearly-jump-active"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#B99B69]"
+                    className="absolute bottom-1 md:bottom-0 left-0 right-0 h-[1.5px] bg-[#B99B69]"
                   />
                 )}
               </a>
@@ -193,7 +193,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
       </nav>
 
       {/* 2. Twelve Chapters */}
-      <section className="mx-auto max-w-6xl px-6 py-20 space-y-12">
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-20 space-y-8 sm:space-y-12">
         <BlurFadeReveal className="space-y-2 border-b border-[#F4F0E7]/12 pb-6">
           <ScrambleText
             text="02 · DUA BELAS BABAK"
@@ -239,18 +239,18 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
                   </div>
                 </div>
 
-                <div className="px-5 py-3 border-t border-[#F4F0E7]/10 flex items-center justify-between text-xs">
+                <div className="px-5 py-1 border-t border-[#F4F0E7]/10 flex items-center justify-between text-xs">
                   <button
                     type="button"
                     onClick={() => onNavigate(`/calendar?month=${m.month}`)}
-                    className="text-[#E7DFD0] hover:text-[#B99B69] transition-colors cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center text-[#E7DFD0] hover:text-[#B99B69] transition-colors cursor-pointer"
                   >
                     Kalender
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate(`/reflections/${m.month}`)}
-                    className="group/btn inline-flex items-center gap-1 text-[#B99B69] hover:underline cursor-pointer"
+                    className="group/btn min-h-[44px] inline-flex items-center gap-1 text-[#B99B69] hover:underline cursor-pointer"
                   >
                     <span>Refleksi</span>
                     <ArrowRight className="h-3 w-3 transition-transform group-hover/btn:translate-x-0.5" />
@@ -263,7 +263,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
       </section>
 
       {/* 3. Timeline of the Year with ScrollTimelineSpine */}
-      <section className="mx-auto max-w-4xl px-6 py-16 space-y-8 border-t border-[#F4F0E7]/12">
+      <section className="mx-auto max-w-4xl px-4 sm:px-6 py-12 sm:py-16 space-y-8 border-t border-[#F4F0E7]/12">
         <BlurFadeReveal className="space-y-2">
           <ScrambleText
             text="03 · LINIMASA TAHUN"
@@ -284,11 +284,14 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true, margin: '-20px' }}
                 transition={{ duration: 0.4, delay: idx * 0.06 }}
-                className="relative pt-6 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="relative pt-6 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
               >
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[25px] sm:-left-[33px] top-8 first:top-2 h-2 w-2 rotate-45 bg-[#171916] border border-[#B99B69]"
+                  className={cn(
+                    'absolute -left-[21.5px] md:-left-[29.5px] h-2 w-2 rotate-45 bg-[#171916] border border-[#B99B69]',
+                    idx === 0 ? 'top-2' : 'top-8'
+                  )}
                 />
                 <div className="space-y-1">
                   <p className="font-mono-meta text-xs text-[#B99B69]">{formatIndonesianDate(st.story_date)}</p>
@@ -299,7 +302,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
                   type="button"
                   data-cursor="Baca"
                   onClick={() => onNavigate(`/calendar?date=${st.story_date}&story=${st.slug}`)}
-                  className="group inline-flex items-center gap-1.5 text-xs text-[#E7DFD0] hover:text-[#B99B69] shrink-0 transition-colors cursor-pointer"
+                  className="group min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 text-xs text-[#E7DFD0] hover:text-[#B99B69] shrink-0 transition-colors cursor-pointer"
                 >
                   <span>Buka</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
@@ -312,7 +315,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
 
       {/* 4. Most Memorable Moments */}
       {memorableChapter && (
-        <section className="mx-auto max-w-4xl px-6 py-16 space-y-6 border-t border-[#F4F0E7]/12">
+        <section className="mx-auto max-w-4xl px-4 sm:px-6 py-12 sm:py-16 space-y-6 border-t border-[#F4F0E7]/12">
           <BlurFadeReveal>
             <ScrambleText
               text="04 · MOMEN PALING BERKESAN"
@@ -327,7 +330,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
 
       {/* 5. Achievements */}
       {achievementsChapter && (
-        <section className="mx-auto max-w-4xl px-6 py-16 space-y-6 border-t border-[#F4F0E7]/12">
+        <section className="mx-auto max-w-4xl px-4 sm:px-6 py-12 sm:py-16 space-y-6 border-t border-[#F4F0E7]/12">
           <BlurFadeReveal>
             <ScrambleText
               text="05 · PENCAPAIAN"
@@ -342,7 +345,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
 
       {/* 6. Challenges and Lessons */}
       {challengesChapter && (
-        <section className="mx-auto max-w-4xl px-6 py-16 space-y-6 border-t border-[#F4F0E7]/12">
+        <section className="mx-auto max-w-4xl px-4 sm:px-6 py-12 sm:py-16 space-y-6 border-t border-[#F4F0E7]/12">
           <BlurFadeReveal>
             <ScrambleText
               text="06 · TANTANGAN & PELAJARAN"
@@ -356,7 +359,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
       )}
 
       {/* 7. Personal Letter with animated architectural quill stroke */}
-      <section className="mx-auto max-w-3xl px-6 py-20 space-y-6 border-t border-[#F4F0E7]/12">
+      <section className="mx-auto max-w-3xl px-4 sm:px-6 py-14 sm:py-20 space-y-6 border-t border-[#F4F0E7]/12">
         <BlurFadeReveal className="space-y-3">
           <div className="flex items-center justify-between gap-4">
             <ScrambleText
@@ -392,9 +395,9 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
           <TiltSpotlightCard
             maxTilt={1.5}
             spotlightColor="rgba(185, 155, 105, 0.1)"
-            className="border border-[#F4F0E7]/12 bg-[#292B26]/35 p-8 md:p-12 rounded-sm"
+            className="border border-[#F4F0E7]/12 bg-[#292B26]/35 p-5 sm:p-8 md:p-12 rounded-sm"
           >
-            <p className="font-editorial text-xl md:text-2xl leading-relaxed text-[#E7DFD0] whitespace-pre-line">
+            <p className="font-editorial text-lg sm:text-xl md:text-2xl leading-relaxed text-[#E7DFD0] whitespace-pre-line">
               {yr?.personal_letter}
             </p>
           </TiltSpotlightCard>
@@ -402,7 +405,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
       </section>
 
       {/* 8. Closing Chapter & 9. Welcome 2027 */}
-      <section className="relative overflow-hidden mx-auto max-w-4xl px-6 py-24 text-center space-y-8 border-t border-[#F4F0E7]/12">
+      <section className="relative overflow-hidden mx-auto max-w-4xl px-4 sm:px-6 py-16 sm:py-24 text-center space-y-8 border-t border-[#F4F0E7]/12">
         <AmbientParticlesCanvas
           density={26}
           color="185, 155, 105"
@@ -418,10 +421,10 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
               durationMs={550}
               className="font-mono-meta text-xs tracking-widest text-[#B99B69]"
             />
-            <p className="font-editorial text-2xl md:text-3xl italic text-[#E7DFD0]">{yr?.closing_note}</p>
+            <p className="font-editorial text-xl sm:text-2xl md:text-3xl italic text-[#E7DFD0]">{yr?.closing_note}</p>
           </BlurFadeReveal>
 
-          <div className="pt-8 space-y-4">
+          <div className="pt-6 sm:pt-8 space-y-4">
             <BlurFadeReveal>
               <ScrambleText
                 text="09 · MENYAMBUT 2027"
@@ -434,15 +437,15 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
               mode="char"
               stagger={0.024}
               text={yr?.welcome_next_year || 'Selamat datang, 2027.'}
-              className="font-editorial text-4xl md:text-6xl font-medium text-balance text-gold-shimmer"
+              className="font-editorial text-3xl sm:text-4xl md:text-6xl font-medium text-balance text-gold-shimmer"
             />
             <div className="pt-4">
-              <MagneticWrapper strength={5} sheen className="rounded-sm">
+              <MagneticWrapper strength={5} sheen className="rounded-sm w-full sm:w-auto">
                 <button
                   type="button"
                   data-cursor="Kembali"
                   onClick={() => onNavigate('/')}
-                  className="border border-[#B99B69] text-[#B99B69] px-7 py-3 text-xs tracking-widest hover:bg-[#B99B69] hover:text-[#171916] transition-colors rounded-sm cursor-pointer"
+                  className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center border border-[#B99B69] text-[#B99B69] px-7 py-3 text-xs tracking-widest hover:bg-[#B99B69] hover:text-[#171916] transition-colors rounded-sm cursor-pointer"
                 >
                   KEMBALI KE RINGKASAN 2026
                 </button>

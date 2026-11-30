@@ -89,7 +89,7 @@ export function AdminAuthGate({ children }: AdminAuthGateProps) {
   };
 
   return (
-    <div className="relative overflow-hidden min-h-[78vh] flex items-center justify-center px-6 py-12">
+    <div className="relative overflow-hidden min-h-[78dvh] flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
       <AmbientParticlesCanvas
         density={20}
         color="185, 155, 105"
@@ -98,7 +98,7 @@ export function AdminAuthGate({ children }: AdminAuthGateProps) {
       />
       <BlurFadeReveal immediate className="relative z-10 w-full max-w-md">
         <TiltSpotlightCard maxTilt={2} spotlightColor="rgba(185, 155, 105, 0.14)">
-          <Card className="w-full p-8 space-y-6">
+          <Card className="w-full p-5 sm:p-8 space-y-5 sm:space-y-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
                 <motion.span

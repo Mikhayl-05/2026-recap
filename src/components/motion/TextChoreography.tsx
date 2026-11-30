@@ -27,6 +27,11 @@ export function SplitTextReveal({
   const inView = useInView(ref, { once: true, margin: '-40px' });
   const active = immediate || inView;
 
+  const hasGoldShimmer = Boolean(className?.includes('text-gold-shimmer'));
+  const outerClassName = hasGoldShimmer
+    ? className?.replace(/\btext-gold-shimmer\b/g, '').trim()
+    : className;
+
   if (prefersReducedMotion) {
     return <Tag className={className}>{text}</Tag>;
   }
@@ -35,14 +40,14 @@ export function SplitTextReveal({
     const chars = Array.from(text);
     const charStagger = stagger ?? 0.028;
     return (
-      <Tag ref={ref as React.RefObject<never>} className={cn('inline-block', className)}>
+      <Tag ref={ref as React.RefObject<never>} className={cn('inline-block', outerClassName)}>
         {chars.map((char, idx) => (
           <span
             key={`${char}-${idx}`}
             className="inline-block overflow-hidden align-bottom pb-[0.06em] -mb-[0.06em]"
           >
             <motion.span
-              className="inline-block will-change-transform"
+              className={cn('inline-block will-change-transform', hasGoldShimmer && 'text-gold-shimmer')}
               initial={{ y: '115%', opacity: 0, filter: 'blur(5px)' }}
               animate={
                 active
@@ -67,11 +72,11 @@ export function SplitTextReveal({
   const wordStagger = stagger ?? 0.045;
 
   return (
-    <Tag ref={ref as React.RefObject<never>} className={cn('inline-block', className)}>
+    <Tag ref={ref as React.RefObject<never>} className={cn('inline-block', outerClassName)}>
       {words.map((word, idx) => (
         <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-bottom pb-[0.06em] -mb-[0.06em]">
           <motion.span
-            className="inline-block will-change-transform"
+            className={cn('inline-block will-change-transform', hasGoldShimmer && 'text-gold-shimmer')}
             initial={{ y: '108%', opacity: 0, filter: 'blur(4px)' }}
             animate={
               active
@@ -169,8 +174,7 @@ interface ScrollKineticTextProps {
   shiftX?: number;
 }
 
-export function ScrollKineticText({ children, className, shiftX = 24 }: ScrollKineticTextProps) {
-  const { prefersReducedMotion } = useMotionSettings();
+function ScrollKineticTextMotion({ children, className, shiftX = 24 }: ScrollKineticTextProps) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -178,16 +182,26 @@ export function ScrollKineticText({ children, className, shiftX = 24 }: ScrollKi
   });
   const x = useTransform(scrollYProgress, [0, 1], [-shiftX, shiftX]);
 
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
     <div ref={ref} className="overflow-hidden">
       <motion.div style={{ x }} className={cn('will-change-transform', className)}>
         {children}
       </motion.div>
     </div>
+  );
+}
+
+export function ScrollKineticText({ children, className, shiftX = 24 }: ScrollKineticTextProps) {
+  const { prefersReducedMotion } = useMotionSettings();
+
+  if (prefersReducedMotion) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <ScrollKineticTextMotion className={className} shiftX={shiftX}>
+      {children}
+    </ScrollKineticTextMotion>
   );
 }
 

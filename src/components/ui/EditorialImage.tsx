@@ -10,6 +10,7 @@ interface EditorialImageProps {
   className?: string;
   imgClassName?: string;
   aspectClass?: string;
+  priority?: boolean;
 }
 
 export function EditorialImage({
@@ -19,6 +20,7 @@ export function EditorialImage({
   className,
   imgClassName,
   aspectClass,
+  priority = false,
 }: EditorialImageProps) {
   const { prefersReducedMotion } = useMotionSettings();
   const [failed, setFailed] = useState(false);
@@ -58,7 +60,8 @@ export function EditorialImage({
         src={src}
         alt={alt}
         referrerPolicy="no-referrer"
-        loading="eager"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}

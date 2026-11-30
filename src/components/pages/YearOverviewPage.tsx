@@ -90,8 +90,8 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
 
   if (loading || !data) {
     return (
-      <div className="mx-auto max-w-7xl px-6 py-16 space-y-10 animate-pulse">
-        <div className="h-[420px] bg-[var(--bg-surface)] rounded-sm" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-16 space-y-8 sm:space-y-10 animate-pulse">
+        <div className="h-[260px] sm:h-[420px] bg-[var(--bg-surface)] rounded-sm" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="h-64 bg-[var(--bg-surface)] rounded-sm" />
@@ -124,16 +124,16 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
   ];
 
   return (
-    <div className="space-y-20 pb-16">
+    <div className="space-y-12 md:space-y-20 pb-12 md:pb-16">
       {/* HERO 2026 — Split Editorial Layout with pointer-reactive depth */}
       <section
         onMouseMove={handleHeroPointerMove}
         onMouseLeave={handleHeroPointerLeave}
-        className="mx-auto max-w-7xl px-6 pt-10 md:pt-14"
+        className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-10 md:pt-14"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-between space-y-8 py-4">
-            <div className="space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
+          <div className="lg:col-span-6 flex flex-col justify-between space-y-6 sm:space-y-8 py-2 sm:py-4">
+            <div className="space-y-4 sm:space-y-5">
               <BlurFadeReveal immediate delay={0.02}>
                 <p className="font-mono-meta text-xs tracking-[0.2em] text-[#B99B69]">
                   <ScrambleText text="ARSIP PERJALANAN · 2026" immediate />
@@ -145,42 +145,42 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
                 text={data.settings.site_title}
                 immediate
                 delay={0.08}
-                className="font-editorial text-5xl sm:text-6xl md:text-7xl font-medium leading-[1.02] tracking-tight text-balance text-[var(--text-primary)]"
+                className="font-editorial text-[clamp(2.35rem,7vw,4.5rem)] font-medium leading-[1.02] tracking-tight text-balance text-[var(--text-primary)]"
               />
 
               <BlurFadeReveal immediate delay={0.22}>
-                <p className="font-editorial text-2xl md:text-3xl italic text-[var(--text-secondary)]">
+                <p className="font-editorial text-xl sm:text-2xl md:text-3xl italic text-[var(--text-secondary)]">
                   {data.settings.tagline}
                 </p>
               </BlurFadeReveal>
 
               <BlurFadeReveal immediate delay={0.3}>
-                <p className="text-base text-[var(--text-secondary)] max-w-xl leading-relaxed">
+                <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-xl leading-relaxed">
                   {data.settings.meta_description}
                 </p>
               </BlurFadeReveal>
             </div>
 
             <BlurFadeReveal immediate delay={0.38}>
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <MagneticWrapper strength={5} sheen className="rounded-sm">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-1 sm:pt-2">
+                <MagneticWrapper strength={5} sheen className="rounded-sm w-full sm:w-auto">
                   <button
                     type="button"
                     data-cursor="Jelajah"
                     onClick={() => onNavigate('/calendar')}
-                    className="group inline-flex items-center gap-2.5 bg-[#171916] text-[#F4F0E7] dark:bg-[#F4F0E7] dark:text-[#171916] px-6 py-3.5 text-sm font-medium rounded-sm hover:opacity-92 transition-opacity cursor-pointer"
+                    className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[46px] bg-[#171916] text-[#F4F0E7] dark:bg-[#F4F0E7] dark:text-[#171916] px-6 py-3.5 text-sm font-medium rounded-sm hover:opacity-92 transition-opacity cursor-pointer"
                   >
                     <Calendar className="h-4 w-4 transition-transform duration-300 group-hover:rotate-[-8deg]" />
                     <span>Jelajahi Kalender 2026</span>
                   </button>
                 </MagneticWrapper>
 
-                <MagneticWrapper strength={4} className="rounded-sm">
+                <MagneticWrapper strength={4} className="rounded-sm w-full sm:w-auto">
                   <button
                     type="button"
                     data-cursor="Baca"
                     onClick={() => onNavigate('/the-year')}
-                    className="group inline-flex items-center gap-2 border border-[var(--border-hairline)] px-6 py-3.5 text-sm font-medium rounded-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:border-[#B99B69]/55 transition-colors cursor-pointer"
+                    className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] border border-[var(--border-hairline)] px-6 py-3.5 text-sm font-medium rounded-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:border-[#B99B69]/55 transition-colors cursor-pointer"
                   >
                     <span>Baca Rangkuman Tahun</span>
                     <ArrowRight className="h-4 w-4 text-[#B99B69] transition-transform duration-300 group-hover:translate-x-1" />
@@ -195,7 +195,7 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
               immediate
               direction="bottom"
               delay={0.14}
-              className="group relative h-full min-h-[340px] lg:min-h-[460px] rounded-sm border border-[var(--border-hairline)]"
+              className="group relative h-full min-h-[240px] sm:min-h-[340px] lg:min-h-[460px] rounded-sm border border-[var(--border-hairline)]"
             >
               <ParallaxFrame offsetY={20} scaleRange={[1.05, 1.1]} className="h-full">
                 <motion.div
@@ -206,7 +206,8 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
                     src={DEMO_IMAGES.hero}
                     alt="Meja kerja jurnal dan arsip 2026"
                     title="THE YEAR I LIVED · 2026"
-                    className="h-full min-h-[340px] lg:min-h-[460px]"
+                    priority
+                    className="h-full min-h-[240px] sm:min-h-[340px] lg:min-h-[460px]"
                     imgClassName="transition-transform duration-700 group-hover:scale-[1.03]"
                   />
                 </motion.div>
@@ -221,15 +222,15 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
 
         {/* Full-width Year Statistics Strip below split hero */}
         <BlurFadeReveal immediate delay={0.44}>
-          <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-b border-[var(--border-hairline)] py-6">
+          <div className="mt-8 sm:mt-10 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 border-t border-b border-[var(--border-hairline)] py-5 sm:py-6">
             {statRows.map((stat, idx) => (
               <motion.div
                 key={stat.label}
                 whileHover={prefersReducedMotion ? undefined : { y: -2 }}
                 transition={{ duration: 0.2 }}
-                className="group space-y-2"
+                className="group space-y-1.5 sm:space-y-2"
               >
-                <p className="font-editorial text-3xl md:text-4xl font-medium tabular-nums">
+                <p className="font-editorial text-2xl sm:text-3xl md:text-4xl font-medium tabular-nums">
                   <AnimatedCounter value={stat.value} suffix={stat.suffix} durationMs={850 + idx * 80} />
                 </p>
                 <p className="text-xs text-[var(--text-muted)]">{stat.label}</p>
@@ -249,7 +250,7 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
       </section>
 
       {/* 12 MONTHS GRID — JANUARI SAMPAI DESEMBER 2026 */}
-      <section className="mx-auto max-w-7xl px-6 space-y-8">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 space-y-6 sm:space-y-8">
         <BlurFadeReveal>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
             <div className="space-y-1.5">
@@ -329,18 +330,18 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
                       </div>
                     </button>
 
-                    <div className="px-4 py-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs">
+                    <div className="px-4 py-1 border-t border-[var(--border-hairline)] flex items-center justify-between gap-3 text-xs">
                       <button
                         type="button"
                         onClick={() => onNavigate(`/reflections/${m.month}`)}
-                        className="text-[var(--text-secondary)] hover:text-[#B99B69] transition-colors cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center text-[var(--text-secondary)] hover:text-[#B99B69] transition-colors cursor-pointer"
                       >
                         {m.has_reflection ? 'Baca Refleksi' : 'Lihat Ruang Refleksi'}
                       </button>
                       <button
                         type="button"
                         onClick={() => onNavigate(`/calendar?month=${m.month}`)}
-                        className="font-medium text-[var(--text-primary)] hover:text-[#B99B69] transition-colors cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center font-medium text-[var(--text-primary)] hover:text-[#B99B69] transition-colors cursor-pointer"
                       >
                         Buka Bulan
                       </button>
@@ -354,12 +355,12 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
       </section>
 
       {/* FEATURED MEMORIES — ATMOSPHERIC DARK SECTION WITH AMBIENT PARTICLES */}
-      <section className="relative overflow-hidden bg-[#171916] text-[#F4F0E7] py-16 md:py-24 px-6">
+      <section className="relative overflow-hidden bg-[#171916] text-[#F4F0E7] py-12 sm:py-16 md:py-24 px-4 sm:px-6">
         <AmbientParticlesCanvas density={28} connectLines={false} interactive />
 
-        <div className="relative z-10 mx-auto max-w-7xl space-y-10">
+        <div className="relative z-10 mx-auto max-w-7xl space-y-8 sm:space-y-10">
           <BlurFadeReveal>
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#F4F0E7]/12 pb-6">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#F4F0E7]/12 pb-5 sm:pb-6">
               <div className="space-y-1.5">
                 <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">
                   <ScrambleText text="KENANGAN PILIHAN" />
@@ -374,7 +375,7 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate('/calendar')}
-                  className="group inline-flex items-center gap-2 text-sm text-[#E7DFD0] hover:text-[#B99B69] transition-colors cursor-pointer"
+                  className="group inline-flex items-center gap-2 min-h-[44px] text-sm text-[#E7DFD0] hover:text-[#B99B69] transition-colors cursor-pointer"
                 >
                   <span>Lihat Semua di Kalender</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -458,7 +459,7 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
       </section>
 
       {/* YEARLY REFLECTION PREVIEW */}
-      <section className="mx-auto max-w-7xl px-6 space-y-8">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 space-y-6 sm:space-y-8">
         <ChronicleDivider label="PENUTUP TAHUN" gold />
 
         <TiltSpotlightCard
@@ -468,18 +469,18 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
             <div className="lg:col-span-5">
-              <ClipReveal direction="left" className="h-full min-h-[280px]">
+              <ClipReveal direction="left" className="h-full min-h-[240px] sm:min-h-[280px]">
                 <ParallaxFrame offsetY={16} className="h-full">
                   <EditorialImage
                     src={data.yearly_preview?.cover_image_url || DEMO_IMAGES.finale}
                     alt="Penutup perjalanan 2026"
                     title="THE YEAR I LIVED · 2026"
-                    className="h-full min-h-[280px]"
+                    className="h-full min-h-[240px] sm:min-h-[280px]"
                   />
                 </ParallaxFrame>
               </ClipReveal>
             </div>
-            <div className="lg:col-span-7 p-8 md:p-12 flex flex-col justify-between space-y-6">
+            <div className="lg:col-span-7 p-6 sm:p-8 md:p-12 flex flex-col justify-between space-y-6">
               <BlurFadeReveal className="space-y-4">
                 <span className="inline-flex items-center gap-2 font-mono-meta text-xs tracking-widest text-[#B99B69]">
                   <Sparkles className="h-3.5 w-3.5" />
@@ -494,12 +495,12 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
                 </p>
               </BlurFadeReveal>
               <div>
-                <MagneticWrapper strength={5} sheen className="rounded-sm">
+                <MagneticWrapper strength={5} sheen className="rounded-sm w-full sm:w-auto">
                   <button
                     type="button"
                     data-cursor="Buka"
                     onClick={() => onNavigate('/the-year')}
-                    className="group inline-flex items-center gap-2 bg-[#B99B69] text-[#171916] px-6 py-3 text-sm font-semibold rounded-sm hover:bg-[#cbb081] transition-colors cursor-pointer"
+                    className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] bg-[#B99B69] text-[#171916] px-6 py-3 text-sm font-semibold rounded-sm hover:bg-[#cbb081] transition-colors cursor-pointer"
                   >
                     <span>Buka Refleksi Tahunan</span>
                     <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />

@@ -118,7 +118,7 @@ export function AdminMediaLibraryPage() {
             />
             <h1 className="font-editorial text-3xl md:text-4xl font-medium">Pustaka Media</h1>
           </div>
-          <label className="inline-flex items-center gap-2 bg-[#B99B69] text-[#171916] px-5 py-2.5 text-xs font-semibold rounded-sm hover:bg-[#cbb081] active:scale-[0.98] transition-all cursor-pointer">
+          <label className="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] bg-[#B99B69] text-[#171916] px-5 py-2.5 text-xs font-semibold rounded-sm hover:bg-[#cbb081] active:scale-[0.98] transition-all cursor-pointer">
             <Upload className="h-4 w-4" />
             <span>{uploading ? 'Mengunggah...' : 'Unggah Gambar / Video'}</span>
             <input
@@ -144,8 +144,8 @@ export function AdminMediaLibraryPage() {
         )}
       </AnimatePresence>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="relative w-full sm:flex-1 sm:max-w-sm">
           <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <Input
             placeholder="Cari nama file atau keterangan..."
@@ -158,7 +158,7 @@ export function AdminMediaLibraryPage() {
           aria-label="Filter tipe media"
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value as 'all' | 'image' | 'video')}
-          className="w-40"
+          className="w-full sm:w-40"
         >
           <option value="all">Semua Tipe</option>
           <option value="image">Gambar</option>
@@ -245,7 +245,7 @@ export function AdminMediaLibraryPage() {
               <label htmlFor="m-cap" className="text-xs font-medium">Caption</label>
               <Input id="m-cap" value={editCaption} onChange={(e) => setEditCaption(e.target.value)} />
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => setSelected(null)}>Batal</Button>
               <Button type="submit" variant="gold">Simpan</Button>
             </div>
@@ -260,7 +260,7 @@ export function AdminMediaLibraryPage() {
             <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
               {conflictAsset?.message}
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => setConflictAsset(null)}>Batalkan</Button>
               <Button
                 variant="destructive"

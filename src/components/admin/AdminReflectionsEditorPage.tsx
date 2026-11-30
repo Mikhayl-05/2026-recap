@@ -221,12 +221,12 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
         </TabsList>
 
         <TabsContent value="monthly" className="pt-6 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <Select
               aria-label="Pilih bulan refleksi"
               value={String(selectedMonth)}
               onChange={(e) => handleSelectMonth(Number(e.target.value))}
-              className="w-56"
+              className="w-full sm:w-56"
             >
               {MONTH_NAMES_ID.map((name, i) => (
                 <option key={name} value={i + 1}>
@@ -235,18 +235,18 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
               ))}
             </Select>
 
-            <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => saveMonthly('DRAFT')}>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" className="flex-1 sm:flex-initial" onClick={() => saveMonthly('DRAFT')}>
                 <Save className="h-4 w-4" />
                 <span>Simpan Draf</span>
               </Button>
-              <Button variant="gold" onClick={() => saveMonthly('PUBLISHED')}>
+              <Button variant="gold" className="flex-1 sm:flex-initial" onClick={() => saveMonthly('PUBLISHED')}>
                 <span>Publikasikan</span>
               </Button>
             </div>
           </div>
 
-          <Card className="p-6 space-y-4">
+          <Card className="p-4 sm:p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label htmlFor="mr-title" className="text-xs font-medium">Judul Refleksi</label>
@@ -291,19 +291,22 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
                 layout={!prefersReducedMotion}
                 transition={{ type: 'spring', stiffness: 360, damping: 32 }}
               >
-                <Card className="p-5 space-y-4 hover:border-[#B99B69]/40 transition-colors">
+                <Card className="p-4 sm:p-5 space-y-4 hover:border-[#B99B69]/40 transition-colors">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-3">
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      aria-label={`Aktifkan bagian ${sec.title}`}
-                      checked={sec.enabled}
-                      onChange={(e) => {
-                        const next = mSections.slice();
-                        next[idx] = { ...sec, enabled: e.target.checked };
-                        setMSections(next);
-                      }}
-                    />
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <label className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 -ml-2 sm:ml-0 cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        aria-label={`Aktifkan bagian ${sec.title}`}
+                        checked={sec.enabled}
+                        onChange={(e) => {
+                          const next = mSections.slice();
+                          next[idx] = { ...sec, enabled: e.target.checked };
+                          setMSections(next);
+                        }}
+                        className="h-4 w-4 accent-[#B99B69]"
+                      />
+                    </label>
                     <Input
                       value={sec.title}
                       onChange={(e) => {
@@ -311,7 +314,7 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
                         next[idx] = { ...sec, title: e.target.value };
                         setMSections(next);
                       }}
-                      className="w-64 h-8 text-xs font-semibold"
+                      className="flex-1 min-w-0 sm:max-w-xs h-10 sm:h-9 text-xs font-semibold"
                     />
                   </div>
                   <div className="flex items-center gap-1">
@@ -342,17 +345,17 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
         </TabsContent>
 
         <TabsContent value="yearly" className="pt-6 space-y-6">
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => saveYearly('DRAFT')}>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" className="flex-1 sm:flex-initial" onClick={() => saveYearly('DRAFT')}>
               <Save className="h-4 w-4" />
               <span>Simpan Draf</span>
             </Button>
-            <Button variant="gold" onClick={() => saveYearly('PUBLISHED')}>
+            <Button variant="gold" className="flex-1 sm:flex-initial" onClick={() => saveYearly('PUBLISHED')}>
               <span>Publikasikan Finale 2026</span>
             </Button>
           </div>
 
-          <Card className="p-6 space-y-4">
+          <Card className="p-4 sm:p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Input placeholder="Judul Utama" value={yTitle} onChange={(e) => setYTitle(e.target.value)} />
               <Input placeholder="Subjudul" value={ySubtitle} onChange={(e) => setYSubtitle(e.target.value)} />
@@ -376,7 +379,7 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
           </Card>
 
           {yChapters.map((ch, idx) => (
-            <Card key={ch.id} className="p-5 space-y-4">
+            <Card key={ch.id} className="p-4 sm:p-5 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <Input
                   value={ch.title}

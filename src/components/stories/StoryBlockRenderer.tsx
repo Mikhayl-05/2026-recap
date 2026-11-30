@@ -334,11 +334,11 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                             whileInView={{ opacity: 1, x: 0 }}
                             viewport={{ once: true, margin: '-20px' }}
                             transition={{ duration: 0.38, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
-                            className="relative grid grid-cols-[68px_1fr] gap-4 items-baseline"
+                            className="relative grid grid-cols-1 sm:grid-cols-[72px_1fr] gap-1 sm:gap-4 items-baseline"
                           >
                             <span
                               aria-hidden="true"
-                              className="absolute -left-[22px] md:-left-[30px] top-1.5 h-2.5 w-2.5 rotate-45 border border-[#B99B69] bg-[var(--bg-elevated)]"
+                              className="absolute -left-[21.5px] md:-left-[29.5px] top-1.5 h-2.5 w-2.5 rotate-45 border border-[#B99B69] bg-[var(--bg-elevated)]"
                             />
                             <span className="font-mono-meta text-xs text-[#B99B69] tabular-nums">{item.time}</span>
                             <div className="space-y-1">
@@ -523,9 +523,9 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
               type="button"
               aria-label="Tutup lightbox"
               onClick={() => setLightbox(null)}
-              className="absolute top-5 right-5 p-2.5 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
+              className="absolute top-4 right-4 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-sm bg-[#171916]/75 border border-[#F4F0E7]/20 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
             >
-              <X className="h-6 w-6" />
+              <X className="h-5 w-5" />
             </button>
 
             {lightbox.items.length > 1 && (
@@ -539,9 +539,9 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                       prev ? { ...prev, index: (prev.index - 1 + prev.items.length) % prev.items.length } : null
                     );
                   }}
-                  className="absolute left-4 p-3 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
+                  className="absolute left-3 sm:left-4 bottom-5 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-sm bg-[#171916]/75 border border-[#F4F0E7]/20 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
                 >
-                  <ChevronLeft className="h-7 w-7" />
+                  <ChevronLeft className="h-6 w-6" />
                 </button>
                 <button
                   type="button"
@@ -552,9 +552,9 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                       prev ? { ...prev, index: (prev.index + 1) % prev.items.length } : null
                     );
                   }}
-                  className="absolute right-4 p-3 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
+                  className="absolute right-3 sm:right-4 bottom-5 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-sm bg-[#171916]/75 border border-[#F4F0E7]/20 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
                 >
-                  <ChevronRight className="h-7 w-7" />
+                  <ChevronRight className="h-6 w-6" />
                 </button>
               </>
             )}
@@ -566,17 +566,17 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                 animate={{ opacity: 1, scale: 1 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="max-w-5xl max-h-[85vh] flex flex-col items-center gap-3"
+                className="max-w-5xl max-h-[82dvh] flex flex-col items-center gap-3 pb-12 sm:pb-0"
                 onClick={(e) => e.stopPropagation()}
               >
                 <img
                   src={lightbox.items[lightbox.index]?.url}
                   alt={lightbox.items[lightbox.index]?.alt || 'Foto arsip'}
                   referrerPolicy="no-referrer"
-                  className="max-h-[75vh] w-auto object-contain rounded-sm"
+                  className="max-h-[70dvh] w-auto max-w-full object-contain rounded-sm"
                 />
                 {lightbox.items[lightbox.index]?.caption && (
-                  <p className="font-editorial text-base italic text-[#E7DFD0] text-center">
+                  <p className="font-editorial text-sm sm:text-base italic text-[#E7DFD0] text-center px-2">
                     {lightbox.items[lightbox.index]?.caption}
                   </p>
                 )}

@@ -3,15 +3,20 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 let cachedBrowserClient: SupabaseClient | null = null;
 
 export function getSupabaseConfig() {
+  const viteEnv =
+    typeof import.meta !== 'undefined'
+      ? (import.meta as unknown as { env?: Record<string, string> }).env
+      : undefined;
+  const nodeEnv = typeof process !== 'undefined' ? process.env : undefined;
   const url =
-    (typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_URL) ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
+    viteEnv?.VITE_SUPABASE_URL ||
+    nodeEnv?.NEXT_PUBLIC_SUPABASE_URL ||
+    nodeEnv?.SUPABASE_URL ||
     '';
   const anonKey =
-    (typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_SUPABASE_ANON_KEY) ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
+    viteEnv?.VITE_SUPABASE_ANON_KEY ||
+    nodeEnv?.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    nodeEnv?.SUPABASE_ANON_KEY ||
     '';
   return { url, anonKey, configured: Boolean(url && anonKey) };
 }

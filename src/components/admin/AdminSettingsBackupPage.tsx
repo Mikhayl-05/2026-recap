@@ -159,7 +159,7 @@ export function AdminSettingsBackupPage() {
 
       {/* Site Settings Form */}
       <form onSubmit={handleSaveSettings} className="space-y-6">
-        <Card className="p-6 space-y-5">
+        <Card className="p-4 sm:p-6 space-y-5">
           <h2 className="font-editorial text-2xl font-medium">Identitas Website &amp; Profil</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -213,7 +213,7 @@ export function AdminSettingsBackupPage() {
                 <option value="PUBLIC">PUBLIC</option>
               </Select>
             </div>
-            <div className="flex items-center justify-between border border-[var(--border-hairline)] px-3.5 py-2 rounded-sm">
+            <div className="flex items-center justify-between gap-3 min-h-[44px] border border-[var(--border-hairline)] px-3.5 py-2 rounded-sm">
               <span className="text-xs font-medium">Aktifkan Intro Sinematik (/intro)</span>
               <Switch
                 checked={settings.intro_enabled}
@@ -258,7 +258,7 @@ export function AdminSettingsBackupPage() {
             )}
           </AnimatePresence>
 
-          <Button type="submit" variant="gold">
+          <Button type="submit" variant="gold" className="w-full sm:w-auto">
             <Save className="h-4 w-4" />
             <span>Simpan Pengaturan</span>
           </Button>
@@ -268,7 +268,7 @@ export function AdminSettingsBackupPage() {
       {/* Full Backup & Restore ZIP System */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <TiltSpotlightCard maxTilt={1.5} spotlightColor="rgba(185, 155, 105, 0.12)">
-          <Card className="h-full p-6 space-y-4">
+          <Card className="h-full p-4 sm:p-6 space-y-4">
             <div className="flex items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
               <Download className="h-4 w-4" />
               <span>EKSPOR BACKUP PENUH</span>
@@ -277,7 +277,7 @@ export function AdminSettingsBackupPage() {
             <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
               Mengemas seluruh cerita, blok konten, entri kalender, refleksi bulanan &amp; tahunan, kategori, template, pengaturan, file media asli, manifest.json, dan checksums.json (SHA-256). Tidak menyertakan password, sesi, atau raw token.
             </p>
-            <Button type="button" variant="default" onClick={handleExportBackup} disabled={exporting}>
+            <Button type="button" variant="default" className="w-full sm:w-auto" onClick={handleExportBackup} disabled={exporting}>
               <Download className="h-4 w-4" />
               <span>{exporting ? 'Menyiapkan Arsip ZIP...' : 'Unduh Full Backup ZIP'}</span>
             </Button>
@@ -286,7 +286,7 @@ export function AdminSettingsBackupPage() {
         </TiltSpotlightCard>
 
         <TiltSpotlightCard maxTilt={1.5} spotlightColor="rgba(185, 155, 105, 0.12)">
-          <Card className="h-full p-6 space-y-4">
+          <Card className="h-full p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
             <RotateCcw className="h-4 w-4" />
             <span>PULIHKAN DARI BACKUP ZIP</span>
@@ -296,7 +296,7 @@ export function AdminSettingsBackupPage() {
             Unggah file backup ZIP untuk memverifikasi versi skema, integritas SHA-256 setiap file, serta perlindungan ZIP-slip sebelum konfirmasi pemulihan.
           </p>
 
-          <label className="inline-flex items-center gap-2 border border-[var(--border-hairline)] px-4 py-2 text-xs font-medium rounded-sm hover:bg-[var(--bg-surface)] cursor-pointer">
+          <label className="inline-flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px] border border-[var(--border-hairline)] px-4 py-2 text-xs font-medium rounded-sm hover:bg-[var(--bg-surface)] cursor-pointer">
             <span>{restoreBusy ? 'Memvalidasi...' : 'Pilih File Backup (.zip)'}</span>
             <input type="file" accept=".zip,application/zip" onChange={handlePreviewRestore} className="hidden" />
           </label>

@@ -31,6 +31,15 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
+
   const isActive = (path: string) => {
     if (path === '/') return currentPath === '/';
     if (path.startsWith('/reflections')) return currentPath.startsWith('/reflections');
@@ -50,8 +59,8 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
     >
       <div
         className={cn(
-          'mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 transition-all duration-300',
-          scrolled ? 'py-3' : 'py-4'
+          'mx-auto flex max-w-7xl items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 transition-all duration-300',
+          scrolled ? 'py-2.5 sm:py-3' : 'py-3 sm:py-4'
         )}
       >
         {/* Zone 1: Single-line Brand Wordmark */}
@@ -61,7 +70,7 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
             e.preventDefault();
             onNavigate('/');
           }}
-          className="font-editorial text-xl font-semibold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 transition-opacity hover:opacity-80"
+          className="font-editorial text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-primary)] whitespace-nowrap min-w-0 truncate transition-opacity hover:opacity-80"
         >
           {siteTitle}
         </a>
@@ -123,19 +132,21 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
           <button
             type="button"
             aria-label={mobileOpen ? 'Tutup menu' : 'Buka menu'}
+            aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((o) => !o)}
-            className="md:hidden p-2 text-[var(--text-primary)] cursor-pointer transition-transform active:scale-95"
+            className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center -mr-2 text-[var(--text-primary)] cursor-pointer transition-transform active:scale-95 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99B69]"
           >
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="overflow-visible">
               <motion.line
                 x1="3"
                 x2="17"
-                y1="6"
-                y2="6"
+                y1="10"
+                y2="10"
                 stroke="currentColor"
                 strokeWidth="1.6"
                 strokeLinecap="round"
-                animate={mobileOpen ? { y1: 10, y2: 10, rotate: 45 } : { y1: 6, y2: 6, rotate: 0 }}
+                initial={false}
+                animate={mobileOpen ? { y: 0, rotate: 45 } : { y: -4, rotate: 0 }}
                 style={{ transformOrigin: '10px 10px' }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               />
@@ -147,6 +158,7 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
                 stroke="currentColor"
                 strokeWidth="1.6"
                 strokeLinecap="round"
+                initial={false}
                 animate={mobileOpen ? { opacity: 0, scaleX: 0 } : { opacity: 1, scaleX: 1 }}
                 style={{ transformOrigin: '10px 10px' }}
                 transition={{ duration: 0.16 }}
@@ -154,12 +166,13 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
               <motion.line
                 x1="3"
                 x2="17"
-                y1="14"
-                y2="14"
+                y1="10"
+                y2="10"
                 stroke="currentColor"
                 strokeWidth="1.6"
                 strokeLinecap="round"
-                animate={mobileOpen ? { y1: 10, y2: 10, rotate: -45 } : { y1: 14, y2: 14, rotate: 0 }}
+                initial={false}
+                animate={mobileOpen ? { y: 0, rotate: -45 } : { y: 4, rotate: 0 }}
                 style={{ transformOrigin: '10px 10px' }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               />
@@ -176,9 +189,9 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
             aria-label="Navigasi seluler"
-            className="md:hidden overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-6"
+            className="md:hidden overflow-hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 sm:px-6"
           >
-            <div className="py-4 flex flex-col gap-2">
+            <div className="py-3 flex flex-col gap-1">
               {NAV_ITEMS.map((item, idx) => (
                 <motion.a
                   key={item.path}
@@ -192,7 +205,7 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
                     onNavigate(item.path);
                   }}
                   className={cn(
-                    'py-2.5 text-sm font-medium border-b border-[var(--border-hairline)]/50 flex items-center justify-between',
+                    'min-h-[44px] py-2.5 text-sm font-medium border-b border-[var(--border-hairline)]/50 flex items-center justify-between',
                     isActive(item.path) ? 'text-[#B99B69]' : 'text-[var(--text-primary)]'
                   )}
                 >
@@ -202,6 +215,18 @@ export function SiteHeader({ currentPath, onNavigate, siteTitle = 'THE YEAR I LI
                   </span>
                 </motion.a>
               ))}
+              <div className="pt-3 pb-1 sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onNavigate('/calendar');
+                  }}
+                  className="w-full min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 text-xs font-semibold bg-[#171916] text-[#F4F0E7] dark:bg-[#F4F0E7] dark:text-[#171916] rounded-sm cursor-pointer"
+                >
+                  Buka Kalender 2026
+                </button>
+              </div>
             </div>
           </motion.nav>
         )}

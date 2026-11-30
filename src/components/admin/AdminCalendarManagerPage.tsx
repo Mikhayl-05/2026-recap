@@ -123,7 +123,7 @@ export function AdminCalendarManagerPage() {
       </BlurFadeReveal>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <Card className="lg:col-span-5 p-6 space-y-4 self-start">
+        <Card className="lg:col-span-5 p-4 sm:p-6 space-y-4 self-start">
           <div className="flex items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
             <CalendarPlus className="h-4 w-4" />
             <span>{editingId ? 'UBAH PENANDA KALENDER' : 'TAMBAH PENANDA BARU'}</span>
@@ -154,7 +154,7 @@ export function AdminCalendarManagerPage() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="ce-start" className="text-xs font-medium">Tanggal Mulai</label>
                 <Input
@@ -193,7 +193,7 @@ export function AdminCalendarManagerPage() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="ce-cat" className="text-xs font-medium">Kategori</label>
                 <Select id="ce-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
@@ -259,7 +259,7 @@ export function AdminCalendarManagerPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.2) }}
-                    className="p-4 flex items-center justify-between gap-4 hover:bg-[var(--bg-surface)]/30 transition-colors"
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:bg-[var(--bg-surface)]/30 transition-colors"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 font-mono-meta text-[11px] text-[var(--text-muted)]">

@@ -41,7 +41,7 @@ export function ChronicleOrb3D({
   interactive = true,
   opacity = 0.78,
 }: ChronicleOrb3DProps) {
-  const { prefersReducedMotion } = useMotionSettings();
+  const { prefersReducedMotion, isFinePointer } = useMotionSettings();
   const mountRef = useRef<HTMLDivElement>(null);
   const [webglFailed, setWebglFailed] = useState(false);
 
@@ -71,7 +71,8 @@ export function ChronicleOrb3D({
     const height = Math.max(container.clientHeight, 240);
 
     renderer.setSize(width, height);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    const maxDpr = isFinePointer ? 2 : 1.5;
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
@@ -212,7 +213,7 @@ export function ChronicleOrb3D({
     rootGroup.add(prismWire);
 
     // 7. Subtle Orbital Gold Dust Particles
-    const particleCount = isSoftwareGl ? 36 : 110;
+    const particleCount = isSoftwareGl ? 36 : isFinePointer ? 110 : 54;
     const positions = new Float32Array(particleCount * 3);
     for (let i = 0; i < particleCount; i++) {
       const r = 1.15 + Math.random() * 1.65;
@@ -276,14 +277,31 @@ export function ChronicleOrb3D({
     window.addEventListener('resize', onResize);
 
     let disposed = false;
+    let isVisible = true;
     let rafId = 0;
     let timerId = 0;
     const startMs = performance.now();
     let prevMs = startMs;
 
+    const visObserver = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.02 }
+    );
+    visObserver.observe(container);
+
     const animateStep = () => {
       if (disposed || !renderer) return;
       const nowMs = performance.now();
+      if (!isVisible || document.hidden) {
+        prevMs = nowMs;
+        timerId = window.setTimeout(() => {
+          if (!disposed) rafId = requestAnimationFrame(animateStep);
+        }, 250);
+        return;
+      }
+
       const delta = Math.min((nowMs - prevMs) / 1000, 0.08);
       const elapsed = (nowMs - startMs) / 1000;
       prevMs = nowMs;
@@ -325,6 +343,7 @@ export function ChronicleOrb3D({
 
     return () => {
       disposed = true;
+      visObserver.disconnect();
       cancelAnimationFrame(rafId);
       clearTimeout(timerId);
       window.removeEventListener('resize', onResize);
@@ -345,7 +364,7 @@ export function ChronicleOrb3D({
         }
       }
     };
-  }, [prefersReducedMotion, interactive]);
+  }, [prefersReducedMotion, isFinePointer, interactive]);
 
   if (prefersReducedMotion || webglFailed) {
     return <AstrolabeFallback className={className} />;

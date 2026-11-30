@@ -77,7 +77,7 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
 
   if (error || !story) {
     return (
-      <main className="dark relative overflow-hidden min-h-screen bg-[#171916] text-[#F4F0E7] flex items-center justify-center p-6">
+      <main className="dark relative overflow-hidden min-h-[100dvh] bg-[#171916] text-[#F4F0E7] flex items-center justify-center p-4 sm:p-6">
         <AmbientParticlesCanvas
           density={20}
           color="185, 155, 105"
@@ -88,7 +88,7 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
           <TiltSpotlightCard
             maxTilt={2}
             spotlightColor="rgba(185, 155, 105, 0.14)"
-            className="border border-[#F4F0E7]/15 bg-[#292B26]/50 p-8 rounded-sm text-center space-y-5"
+            className="border border-[#F4F0E7]/15 bg-[#292B26]/50 p-6 sm:p-8 rounded-sm text-center space-y-5"
           >
             <ShieldAlert className="h-9 w-9 mx-auto text-[#B99B69]" strokeWidth={1.25} />
             <h1 className="font-editorial text-3xl font-medium">Akses Tautan Tidak Tersedia</h1>
@@ -107,7 +107,7 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
   }
 
   return (
-    <main className="dark relative overflow-hidden min-h-screen bg-[#171916] text-[#F4F0E7] py-12 px-6">
+    <main className="dark relative overflow-hidden min-h-[100dvh] bg-[#171916] text-[#F4F0E7] py-8 sm:py-12 px-4 sm:px-6">
       <AmbientParticlesCanvas
         density={24}
         color="185, 155, 105"
@@ -155,6 +155,7 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
                 }
                 alt={story.title}
                 title={story.title}
+                priority
                 aspectClass="aspect-[16/9]"
               />
             </ParallaxFrame>

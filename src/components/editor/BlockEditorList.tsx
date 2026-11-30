@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import {
   DndContext,
+  KeyboardSensor,
   PointerSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -10,11 +12,12 @@ import {
 import {
   SortableContext,
   arrayMove,
+  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Copy, GripVertical, ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, GripVertical, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import type { MediaAsset, StoryBlock, StoryBlockType } from '../../types/archive';
 import { TiptapRichEditor } from './TiptapRichEditor';
 import { Button, Dialog, DialogContent, Input, Select, Textarea } from '../ui/primitives';
@@ -91,6 +94,10 @@ export function createDefaultBlock(type: StoryBlockType, orderIndex: number): St
 
 interface SortableBlockCardProps {
   block: StoryBlock;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
   onUpdate: (next: StoryBlock) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -99,6 +106,10 @@ interface SortableBlockCardProps {
 
 function SortableBlockCard({
   block,
+  canMoveUp,
+  canMoveDown,
+  onMoveUp,
+  onMoveDown,
   onUpdate,
   onDuplicate,
   onDelete,
@@ -122,25 +133,43 @@ function SortableBlockCard({
       )}
     >
       <div className="flex items-center justify-between gap-3 pb-2 border-b border-[var(--border-hairline)]">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"
             aria-label={`Geser blok ${label}`}
-            className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-grab active:cursor-grabbing"
+            className="min-h-[40px] min-w-[40px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-grab active:cursor-grabbing touch-none"
             {...attributes}
             {...listeners}
           >
             <GripVertical className="h-4 w-4" />
           </button>
-          <span className="font-mono-meta text-xs tracking-wider text-[#B99B69]">{label.toUpperCase()}</span>
+          <span className="font-mono-meta text-xs tracking-wider text-[#B99B69] truncate">{label.toUpperCase()}</span>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          <button
+            type="button"
+            aria-label={`Naikkan blok ${label}`}
+            disabled={!canMoveUp}
+            onClick={onMoveUp}
+            className="min-h-[40px] min-w-[40px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <ArrowUp className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label={`Turunkan blok ${label}`}
+            disabled={!canMoveDown}
+            onClick={onMoveDown}
+            className="min-h-[40px] min-w-[40px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+          >
+            <ArrowDown className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             aria-label={`Duplikat blok ${label}`}
             onClick={onDuplicate}
-            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="min-h-[40px] min-w-[40px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <Copy className="h-3.5 w-3.5" />
           </button>
@@ -148,7 +177,7 @@ function SortableBlockCard({
             type="button"
             aria-label={`Hapus blok ${label}`}
             onClick={onDelete}
-            className="p-1.5 text-[var(--text-muted)] hover:text-[#8B2E2E] cursor-pointer"
+            className="min-h-[40px] min-w-[40px] sm:min-h-[32px] sm:min-w-[32px] flex items-center justify-center text-[var(--text-muted)] hover:text-[#8B2E2E] cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -212,7 +241,7 @@ function SortableBlockCard({
 
       {block.block_type === 'image' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Input
               placeholder="URL gambar atau pilih dari Pustaka Media"
               value={block.content.url}
@@ -282,7 +311,7 @@ function SortableBlockCard({
                   config: { ...block.config, layout: e.target.value as 'grid-2' | 'grid-3' | 'editorial' },
                 })
               }
-              className="w-44"
+              className="w-full sm:w-44"
             >
               <option value="grid-2">2 Kolom</option>
               <option value="grid-3">3 Kolom</option>
@@ -313,7 +342,7 @@ function SortableBlockCard({
           </div>
           <div className="space-y-2">
             {block.content.items.map((item, i) => (
-              <div key={i} className="flex items-center gap-2">
+              <div key={i} className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 sm:p-0 border sm:border-0 border-[var(--border-hairline)] rounded-sm">
                 <Input
                   value={item.url}
                   placeholder="URL gambar"
@@ -357,7 +386,7 @@ function SortableBlockCard({
 
       {block.block_type === 'video' && (
         <div className="space-y-3">
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Input
               placeholder="URL video MP4/WebM atau pilih dari Pustaka Media"
               value={block.content.url}
@@ -677,7 +706,7 @@ function SortableBlockCard({
           onChange={(e) =>
             onUpdate({ ...block, config: { ...block.config, size: e.target.value as 'sm' | 'md' | 'lg' } })
           }
-          className="w-44"
+          className="w-full sm:w-44"
         >
           <option value="sm">Kecil</option>
           <option value="md">Sedang</option>
@@ -696,7 +725,11 @@ interface BlockEditorListProps {
 
 export function BlockEditorList({ blocks, onChange, mediaAssets }: BlockEditorListProps) {
   const [pickerCallback, setPickerCallback] = useState<((asset: MediaAsset) => void) | null>(null);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const reindex = (list: StoryBlock[]) => list.map((b, idx) => ({ ...b, order_index: idx }));
 
@@ -719,6 +752,16 @@ export function BlockEditorList({ blocks, onChange, mediaAssets }: BlockEditorLi
               <SortableBlockCard
                 key={blk.id}
                 block={blk}
+                canMoveUp={idx > 0}
+                canMoveDown={idx < blocks.length - 1}
+                onMoveUp={() => {
+                  if (idx <= 0) return;
+                  onChange(reindex(arrayMove(blocks, idx, idx - 1)));
+                }}
+                onMoveDown={() => {
+                  if (idx >= blocks.length - 1) return;
+                  onChange(reindex(arrayMove(blocks, idx, idx + 1)));
+                }}
                 onUpdate={(updated) => {
                   const next = blocks.slice();
                   next[idx] = updated;
@@ -755,7 +798,7 @@ export function BlockEditorList({ blocks, onChange, mediaAssets }: BlockEditorLi
               type="button"
               title={item.hint}
               onClick={() => onChange(reindex([...blocks, createDefaultBlock(item.type, blocks.length)]))}
-              className="group inline-flex items-center gap-1.5 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs rounded-sm hover:border-[#B99B69] hover:text-[#B99B69] hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+              className="group inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 sm:py-1.5 text-xs rounded-sm hover:border-[#B99B69] hover:text-[#B99B69] hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
               <Plus className="h-3 w-3 transition-transform duration-200 group-hover:rotate-90" />
               <span>{item.label}</span>

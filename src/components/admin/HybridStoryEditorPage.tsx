@@ -436,7 +436,7 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
           >
           {/* Main Story Flow: 1. Basic Info, 2. Template, 3. Block Builder */}
           <div className="lg:col-span-8 space-y-6">
-            <Card className="p-6 space-y-4">
+            <Card className="p-4 sm:p-6 space-y-4">
               <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">1. INFORMASI DASAR</p>
               <div className="space-y-3">
                 <div className="space-y-1">
@@ -573,7 +573,7 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
             </Card>
 
             {/* 2. Choose Template */}
-            <Card className="p-6 space-y-3">
+            <Card className="p-4 sm:p-6 space-y-3">
               <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">2. PILIH TEMPLATE AWAL</p>
               <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-5 gap-2">
                 {templates.map((tpl) => {
@@ -617,7 +617,7 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
               />
             </div>
 
-            <Card className="p-6 space-y-2">
+            <Card className="p-4 sm:p-6 space-y-2">
               <label htmlFor="story-closing" className="text-xs font-medium text-[var(--text-secondary)]">
                 Catatan Penutup Cerita
               </label>
@@ -636,11 +636,12 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
               <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">4. PENGATURAN KALENDER</p>
               {!currentId ? (
                 <div className="space-y-3">
-                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                  <label className="flex items-center gap-2.5 min-h-[40px] text-xs cursor-pointer">
                     <input
                       type="checkbox"
                       checked={alsoCreateCalendarEntry}
                       onChange={(e) => setAlsoCreateCalendarEntry(e.target.checked)}
+                      className="h-4 w-4 accent-[#B99B69]"
                     />
                     <span>Otomatis tandai tanggal di kalender 2026</span>
                   </label>
@@ -695,11 +696,12 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
                 </Select>
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
+              <label className="flex items-center gap-2.5 min-h-[40px] text-xs text-[var(--text-secondary)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isFeatured}
                   onChange={(e) => setIsFeatured(e.target.checked)}
+                  className="h-4 w-4 accent-[#B99B69]"
                 />
                 <span>Tampilkan di Sorotan Momen Utama (jika PUBLIC)</span>
               </label>
@@ -714,7 +716,7 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
                   Token dibuat secara kriptografis dan disimpan sebagai hash SHA-256. Cerita harus berstatus PUBLISHED &amp; UNLISTED (atau PUBLIC) agar dapat dibuka.
                 </p>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Input
                     placeholder="Label penerima"
                     value={shareLabel}
@@ -824,7 +826,7 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
             layout
             transition={{ type: 'spring', stiffness: 320, damping: 30 }}
             className={cn(
-              'mx-auto border border-[var(--border-hairline)] bg-[#171916] text-[#F4F0E7] rounded-sm p-6 md:p-10 space-y-8',
+              'mx-auto border border-[var(--border-hairline)] bg-[#171916] text-[#F4F0E7] rounded-sm p-4 sm:p-6 md:p-10 space-y-8',
               previewDevice === 'mobile' ? 'max-w-[390px]' : 'max-w-3xl'
             )}
           >

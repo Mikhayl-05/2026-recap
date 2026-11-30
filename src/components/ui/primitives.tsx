@@ -20,10 +20,10 @@ const buttonVariants = cva(
         destructive: 'bg-[#8B2E2E] text-[#F4F0E7] hover:bg-[#732323]',
       },
       size: {
-        default: 'h-10 px-5 py-2 rounded-sm',
-        sm: 'h-9 px-3.5 py-1.5 text-xs rounded-sm',
+        default: 'h-11 sm:h-10 px-5 py-2 rounded-sm',
+        sm: 'h-10 sm:h-9 px-3.5 py-1.5 text-xs rounded-sm',
         lg: 'h-12 px-7 py-3 text-sm tracking-wide rounded-sm',
-        icon: 'h-10 w-10 rounded-sm',
+        icon: 'h-11 w-11 sm:h-10 sm:w-10 rounded-sm',
       },
     },
     defaultVariants: {
@@ -71,7 +71,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        'flex h-10 w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99B69] disabled:cursor-not-allowed disabled:opacity-50',
+        'flex h-11 sm:h-10 w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99B69] disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
       {...props}
@@ -99,7 +99,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
     <select
       ref={ref}
       className={cn(
-        'flex h-10 w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99B69] disabled:opacity-50',
+        'flex h-11 sm:h-10 w-full rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99B69] disabled:opacity-50',
         className
       )}
       {...props}
@@ -139,7 +139,7 @@ export const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      'inline-flex items-center gap-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]/60 p-1 rounded-sm',
+      'inline-flex max-w-full overflow-x-auto no-scrollbar items-center gap-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]/60 p-1 rounded-sm',
       className
     )}
     {...props}
@@ -154,7 +154,7 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'inline-flex items-center justify-center whitespace-nowrap shrink-0 px-3.5 py-1.5 text-xs font-medium rounded-sm transition-colors text-[var(--text-secondary)] data-[state=active]:bg-[var(--bg-canvas)] data-[state=active]:text-[var(--text-primary)] data-[state=active]:shadow-xs cursor-pointer',
+      'inline-flex items-center justify-center whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-medium rounded-sm transition-colors text-[var(--text-secondary)] data-[state=active]:bg-[var(--bg-canvas)] data-[state=active]:text-[var(--text-primary)] data-[state=active]:shadow-xs cursor-pointer',
       className
     )}
     {...props}
@@ -179,19 +179,19 @@ export function DialogContent({
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#171916]/75 backdrop-blur-xs transition-opacity duration-200" />
       <DialogPrimitive.Content
         className={cn(
-          'dialog-panel-motion fixed left-1/2 top-1/2 z-50 w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] p-6 shadow-2xl rounded-sm max-h-[90vh] overflow-y-auto focus:outline-none',
+          'dialog-panel-motion fixed left-1/2 top-1/2 z-50 w-[calc(100vw-1.5rem)] sm:w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] p-4 sm:p-6 shadow-2xl rounded-sm max-h-[90dvh] overflow-y-auto focus:outline-none',
           className
         )}
         {...props}
       >
         {title ? (
-          <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-hairline)]">
-            <DialogPrimitive.Title className="font-editorial text-2xl font-medium">
+          <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--border-hairline)]">
+            <DialogPrimitive.Title className="font-editorial text-xl sm:text-2xl font-medium">
               {title}
             </DialogPrimitive.Title>
             <DialogPrimitive.Close
               aria-label="Tutup dialog"
-              className="p-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center -mr-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer rounded-sm"
             >
               <X className="h-4 w-4" />
             </DialogPrimitive.Close>

@@ -120,7 +120,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
             />
             <h1 className="font-editorial text-3xl md:text-4xl font-medium">Dasbor Studio Kreator</h1>
           </div>
-          <Button variant="gold" onClick={() => onNavigate('/admin/stories/new')}>
+          <Button variant="gold" className="w-full sm:w-auto" onClick={() => onNavigate('/admin/stories/new')}>
             <FilePlus2 className="h-4 w-4" />
             <span>Buat Cerita Baru</span>
           </Button>
@@ -135,6 +135,7 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
             initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: idx * 0.04 }}
+            className={idx === statItems.length - 1 ? 'col-span-2 sm:col-span-4 lg:col-span-1' : undefined}
           >
             <TiltSpotlightCard maxTilt={3} spotlightColor="rgba(185, 155, 105, 0.14)" className="h-full">
               <Card className="h-full p-4 space-y-1 hover:border-[#B99B69]/45 transition-colors">
@@ -174,13 +175,13 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
       {/* Stories List + Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-8 space-y-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <h2 className="font-editorial text-2xl font-medium">Daftar Cerita 2026</h2>
             <Select
               aria-label="Filter status cerita"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-40"
+              className="w-full sm:w-44"
             >
               <option value="ALL">Semua Status</option>
               <option value="PUBLISHED">Dipublikasikan</option>

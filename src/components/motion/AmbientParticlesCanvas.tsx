@@ -50,7 +50,7 @@ export function AmbientParticlesCanvas({
       const parent = canvas.parentElement;
       width = parent ? parent.clientWidth : window.innerWidth;
       height = parent ? parent.clientHeight : window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, isFinePointer ? 2 : 1.5);
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -58,7 +58,7 @@ export function AmbientParticlesCanvas({
 
     resize();
 
-    const targetCount = isFinePointer ? density : Math.min(density, 18);
+    const targetCount = isFinePointer ? density : Math.min(density, 16);
     for (let i = 0; i < targetCount; i++) {
       particles.push({
         x: Math.random() * width,
@@ -109,6 +109,7 @@ export function AmbientParticlesCanvas({
       prev = now;
 
       ctx.clearRect(0, 0, width, height);
+      const shouldConnect = connectLines && isFinePointer && width >= 640;
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -138,7 +139,7 @@ export function AmbientParticlesCanvas({
         ctx.fillStyle = `rgba(${color}, ${(p.alpha * twinkle).toFixed(3)})`;
         ctx.fill();
 
-        if (connectLines) {
+        if (shouldConnect) {
           for (let j = i + 1; j < particles.length; j++) {
             const q = particles[j];
             const dx = p.x - q.x;

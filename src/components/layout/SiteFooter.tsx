@@ -38,10 +38,10 @@ export function SiteFooter({ onNavigate, footerNote }: SiteFooterProps) {
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-6 pb-12 pt-4 space-y-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pb-10 sm:pb-12 pt-4 space-y-6 sm:space-y-8">
         <ChronicleDivider gold />
 
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 sm:gap-8">
           <div className="space-y-1.5">
             <p className="font-editorial text-xl font-medium text-[var(--text-primary)]">
               THE YEAR I LIVED · 2026
@@ -51,13 +51,13 @@ export function SiteFooter({ onNavigate, footerNote }: SiteFooterProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 text-xs text-[var(--text-secondary)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)] w-full md:w-auto">
             {footerLinks.map((lnk) => (
               <MagneticWrapper key={lnk.path} strength={3} className="rounded-sm">
                 <button
                   type="button"
                   onClick={() => onNavigate(lnk.path)}
-                  className="group inline-flex items-center gap-1 py-1 hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  className="group inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 py-1.5 sm:py-1 hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                 >
                   <span className="relative">
                     {lnk.label}
@@ -73,7 +73,7 @@ export function SiteFooter({ onNavigate, footerNote }: SiteFooterProps) {
                 type="button"
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Ubah ke mode terang' : 'Ubah ke mode gelap'}
-                className="inline-flex items-center gap-2 border border-[var(--border-hairline)] px-3.5 py-1.5 rounded-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:border-[#B99B69]/50 active:scale-95 transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 border border-[var(--border-hairline)] min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:border-[#B99B69]/50 active:scale-95 transition-all cursor-pointer"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {theme === 'dark' ? (

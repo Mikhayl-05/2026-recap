@@ -185,13 +185,12 @@ interface ParallaxFrameProps {
   scaleRange?: [number, number];
 }
 
-export function ParallaxFrame({
+function ParallaxFrameMotion({
   children,
   className,
   offsetY = 26,
   scaleRange,
 }: ParallaxFrameProps) {
-  const { prefersReducedMotion } = useMotionSettings();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -204,16 +203,31 @@ export function ParallaxFrame({
     scaleRange ? scaleRange : [1.06, 1.06]
   );
 
-  if (prefersReducedMotion) {
-    return <div className={cn('overflow-hidden', className)}>{children}</div>;
-  }
-
   return (
     <div ref={ref} className={cn('overflow-hidden', className)}>
       <motion.div style={{ y, scale }} className="h-full w-full will-change-transform">
         {children}
       </motion.div>
     </div>
+  );
+}
+
+export function ParallaxFrame({
+  children,
+  className,
+  offsetY = 26,
+  scaleRange,
+}: ParallaxFrameProps) {
+  const { prefersReducedMotion } = useMotionSettings();
+
+  if (prefersReducedMotion) {
+    return <div className={cn('overflow-hidden', className)}>{children}</div>;
+  }
+
+  return (
+    <ParallaxFrameMotion className={className} offsetY={offsetY} scaleRange={scaleRange}>
+      {children}
+    </ParallaxFrameMotion>
   );
 }
 

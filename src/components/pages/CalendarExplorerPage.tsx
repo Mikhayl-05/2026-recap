@@ -200,6 +200,17 @@ export function CalendarExplorerPage({
     );
   };
 
+  const openStoryDirectly = (dateStr: string, story: Story | null) => {
+    setSelectedDate(dateStr);
+    setActiveStory(story);
+    setPanelOpen(true);
+    const targetMonth = Number(dateStr.slice(5, 7));
+    const url = story
+      ? `/calendar?month=${targetMonth}&date=${dateStr}&story=${story.slug}`
+      : `/calendar?month=${targetMonth}&date=${dateStr}`;
+    window.history.pushState({}, '', url);
+  };
+
   const handleClosePanel = () => {
     setPanelOpen(false);
     window.history.pushState({}, '', `/calendar?month=${month}`);
@@ -240,16 +251,38 @@ export function CalendarExplorerPage({
     ? getStoriesForDate(selectedDate, filteredStories, filteredEntries)
     : [];
 
+  // Default preview date for mobile selected-day summary card when none tapped yet
+  const mobilePreviewDate = useMemo(() => {
+    if (selectedDate && selectedDate.startsWith(monthPrefix)) return selectedDate;
+    if (agendaStories.length > 0) return agendaStories[0].story_date;
+    const monthEntry = filteredEntries.find(
+      (e) => e.start_date.startsWith(monthPrefix) || e.end_date.startsWith(monthPrefix)
+    );
+    if (monthEntry) {
+      return monthEntry.start_date.startsWith(monthPrefix) ? monthEntry.start_date : formatDate2026(month, 1);
+    }
+    return formatDate2026(month, 1);
+  }, [selectedDate, monthPrefix, agendaStories, filteredEntries, month]);
+
+  const mobilePreviewStories = useMemo(
+    () => getStoriesForDate(mobilePreviewDate, filteredStories, filteredEntries),
+    [mobilePreviewDate, filteredStories, filteredEntries]
+  );
+  const mobilePreviewEntries = useMemo(
+    () => getEntriesForDate(mobilePreviewDate, filteredEntries),
+    [mobilePreviewDate, filteredEntries]
+  );
+
   return (
-    <div className="mx-auto max-w-7xl px-6 py-10 space-y-6">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 sm:py-10 space-y-5 sm:space-y-6">
       {/* Header & Month Controls */}
       <BlurFadeReveal immediate>
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[var(--border-hairline)] pb-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 border-b border-[var(--border-hairline)] pb-5 sm:pb-6">
           <div className="space-y-2">
             <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">
               <ScrambleText text="PENJELAJAH KALENDER · SENIN – MINGGU · 2026" immediate />
             </p>
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center justify-between sm:justify-start gap-3 sm:gap-4">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.h1
                   key={`title-${month}`}
@@ -257,12 +290,12 @@ export function CalendarExplorerPage({
                   animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                   exit={prefersReducedMotion ? undefined : { opacity: 0, y: -monthDirection * 10, filter: 'blur(3px)' }}
                   transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                  className="font-editorial text-4xl md:text-5xl font-medium"
+                  className="font-editorial text-3xl sm:text-4xl md:text-5xl font-medium"
                 >
                   {MONTH_NAMES_ID[month - 1]} 2026
                 </motion.h1>
               </AnimatePresence>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Button
                   variant="outline"
                   size="icon"
@@ -285,12 +318,12 @@ export function CalendarExplorerPage({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
             <Select
               aria-label="Lompat ke bulan 2026"
               value={String(month)}
               onChange={(e) => changeMonth(Number(e.target.value))}
-              className="w-40"
+              className="w-full sm:w-44"
             >
               {MONTH_NAMES_ID.map((name, i) => (
                 <option key={name} value={i + 1}>
@@ -299,11 +332,16 @@ export function CalendarExplorerPage({
               ))}
             </Select>
 
-            <Button variant="outline" size="default" onClick={jumpToday2026}>
+            <Button variant="outline" size="default" onClick={jumpToday2026} className="w-full sm:w-auto">
               Hari Ini
             </Button>
 
-            <Button variant="gold" size="default" onClick={() => onNavigate(`/reflections/${month}`)}>
+            <Button
+              variant="gold"
+              size="default"
+              onClick={() => onNavigate(`/reflections/${month}`)}
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto"
+            >
               <BookOpen className="h-4 w-4" />
               <span>{hasMonthlyReflection ? 'Refleksi Bulan Ini' : 'Ruang Refleksi'}</span>
             </Button>
@@ -314,7 +352,7 @@ export function CalendarExplorerPage({
       {/* Interactive 12-Month Quick-Jump Timeline Ribbon */}
       <nav
         aria-label="Navigasi cepat 12 bulan 2026"
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[var(--border-hairline)]"
+        className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 border-b border-[var(--border-hairline)]"
       >
         {MONTH_SHORT_ID.map((label, idx) => {
           const mNum = idx + 1;
@@ -326,7 +364,7 @@ export function CalendarExplorerPage({
               type="button"
               onClick={() => changeMonth(mNum)}
               className={cn(
-                'relative px-3 py-2 text-xs font-mono-meta whitespace-nowrap shrink-0 transition-colors cursor-pointer flex items-center gap-1.5',
+                'relative min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-mono-meta whitespace-nowrap shrink-0 transition-colors cursor-pointer flex items-center gap-1.5',
                 active ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               )}
             >
@@ -349,9 +387,9 @@ export function CalendarExplorerPage({
       </nav>
 
       {/* Filter & View Switcher Toolbar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+          <div className="relative w-full sm:flex-1 sm:max-w-sm">
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
             <Input
               aria-label="Cari cerita atau penanda"
@@ -366,7 +404,7 @@ export function CalendarExplorerPage({
             aria-label="Filter kategori"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-48"
+            className="w-full sm:w-48"
           >
             <option value="all">Semua Kategori</option>
             {categories.map((cat) => (
@@ -378,7 +416,7 @@ export function CalendarExplorerPage({
         </div>
 
         {/* View Mode Segmented Buttons with shared layoutId indicator */}
-        <div className="inline-flex items-center gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]/60 rounded-sm self-start">
+        <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]/60 rounded-sm w-full sm:w-auto">
           {(
             [
               { id: 'month', label: 'Bulanan' },
@@ -393,7 +431,7 @@ export function CalendarExplorerPage({
                 type="button"
                 onClick={() => setViewMode(mode.id)}
                 className={cn(
-                  'relative px-3.5 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer',
+                  'relative min-h-[40px] sm:min-h-0 px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer text-center',
                   active
                     ? 'text-[var(--text-primary)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -417,127 +455,282 @@ export function CalendarExplorerPage({
         <div className="h-[520px] bg-[var(--bg-surface)] animate-pulse rounded-sm" />
       ) : (
         <AnimatePresence mode="wait">
-          {/* MONTH VIEW (Monday - Sunday) with Pointer Spotlight Grid */}
+          {/* MONTH VIEW (Monday - Sunday): Mobile Compact Matrix + Selected-Day Card (< md) & Full Desktop Grid (>= md) */}
           {viewMode === 'month' && (
             <motion.div
-              ref={gridRef}
-              key={`month-grid-${month}`}
-              onMouseMove={handleGridPointerMove}
-              onMouseLeave={handleGridPointerLeave}
+              key={`month-view-${month}`}
               initial={prefersReducedMotion ? false : { opacity: 0, x: monthDirection * 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={prefersReducedMotion ? undefined : { opacity: 0, x: -monthDirection * 20 }}
               transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className="relative border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden"
+              className="space-y-4"
             >
-              {!prefersReducedMotion && isFinePointer && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-                  style={{
-                    opacity: 'var(--grid-spot, 0)',
-                    background:
-                      'radial-gradient(360px circle at var(--grid-mx, 50%) var(--grid-my, 50%), rgba(185, 155, 105, 0.085), transparent 65%)',
-                  }}
-                />
-              )}
-
-              <div className="relative z-10 grid grid-cols-7 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/50">
-                {WEEKDAY_NAMES_ID.map((dayName) => (
-                  <div
-                    key={dayName}
-                    className="py-3 px-2 text-center font-mono-meta text-xs tracking-wider text-[var(--text-muted)]"
-                  >
-                    {dayName}
+              {/* MOBILE COMPACT MONTH MATRIX (< md) */}
+              <div className="md:hidden space-y-4">
+                <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden">
+                  <div className="grid grid-cols-7 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/50">
+                    {WEEKDAY_NAMES_ID.map((dayName) => (
+                      <div
+                        key={`mob-hd-${dayName}`}
+                        className="py-2.5 px-1 text-center font-mono-meta text-[11px] tracking-wide text-[var(--text-muted)]"
+                      >
+                        {dayName}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                  <div className="divide-y divide-[var(--border-hairline)]">
+                    {weeks.map((week, wIdx) => (
+                      <div key={`mob-wk-${wIdx}`} className="grid grid-cols-7 divide-x divide-[var(--border-hairline)]">
+                        {week.map((cell, cIdx) => {
+                          if (!cell.date || !cell.dayNumber) {
+                            return (
+                              <div
+                                key={`mob-empty-${wIdx}-${cIdx}`}
+                                className="min-h-[48px] bg-[var(--bg-surface)]/25"
+                              />
+                            );
+                          }
+                          const dayEntries = getEntriesForDate(cell.date, filteredEntries);
+                          const dayStories = getStoriesForDate(cell.date, filteredStories, filteredEntries);
+                          const isSelected = mobilePreviewDate === cell.date;
+                          const hasContent = dayEntries.length > 0 || dayStories.length > 0;
+                          const dotColors = Array.from(
+                            new Set([
+                              ...dayEntries.map((e) => e.indicator_color),
+                              ...(dayStories.length > 0 ? ['#B99B69'] : []),
+                            ])
+                          ).slice(0, 3);
 
-              <div className="relative z-10 divide-y divide-[var(--border-hairline)]">
-                {weeks.map((week, wIdx) => (
-                  <div key={wIdx} className="grid grid-cols-7 divide-x divide-[var(--border-hairline)]">
-                    {week.map((cell, cIdx) => {
-                      if (!cell.date || !cell.dayNumber) {
-                        return (
-                          <div
-                            key={`empty-${wIdx}-${cIdx}`}
-                            className="min-h-[96px] md:min-h-[124px] bg-[var(--bg-surface)]/25"
-                          />
-                        );
-                      }
-
-                      const dayEntries = getEntriesForDate(cell.date, filteredEntries);
-                      const dayStories = getStoriesForDate(cell.date, filteredStories, filteredEntries);
-                      const isSelected = selectedDate === cell.date;
-                      const hasSpan = dayEntries.some((e) => e.entry_type !== 'SINGLE_DAY');
-                      const hasContent = dayEntries.length > 0 || dayStories.length > 0;
-
-                      return (
-                        <motion.button
-                          key={cell.date}
-                          type="button"
-                          data-cursor={hasContent ? 'Baca' : undefined}
-                          whileHover={prefersReducedMotion ? undefined : { backgroundColor: 'rgba(185, 155, 105, 0.09)' }}
-                          whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
-                          onClick={() => openDatePanel(cell.date!)}
-                          aria-label={formatIndonesianDate(cell.date)}
-                          className={cn(
-                            'group min-h-[96px] md:min-h-[124px] p-2 md:p-2.5 text-left flex flex-col justify-between transition-colors duration-150 cursor-pointer relative',
-                            isSelected && 'bg-[#B99B69]/12 ring-1 ring-inset ring-[#B99B69]',
-                            hasSpan && !isSelected && 'bg-[#B99B69]/6'
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-1 w-full">
-                            <span
+                          return (
+                            <button
+                              key={`mob-${cell.date}`}
+                              type="button"
+                              onClick={() => {
+                                if (selectedDate === cell.date) {
+                                  openDatePanel(cell.date!);
+                                } else {
+                                  setSelectedDate(cell.date!);
+                                }
+                              }}
+                              aria-label={`${formatIndonesianDate(cell.date)}${dayStories.length ? `, ${dayStories.length} cerita` : ''}`}
                               className={cn(
-                                'font-mono-meta text-xs md:text-sm tabular-nums transition-all duration-200',
-                                dayStories.length > 0
-                                  ? 'font-semibold text-[var(--text-primary)] group-hover:text-[#B99B69] group-hover:translate-x-0.5'
-                                  : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
+                                'min-h-[48px] p-1 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer relative',
+                                isSelected
+                                  ? 'bg-[#B99B69]/18 ring-1 ring-inset ring-[#B99B69]'
+                                  : hasContent
+                                  ? 'bg-[#B99B69]/5'
+                                  : ''
                               )}
                             >
-                              {cell.dayNumber}
-                            </span>
-                            {dayStories.length > 1 && (
-                              <span className="font-mono-meta text-[10px] text-[#B99B69] tabular-nums">
-                                {dayStories.length} cerita
+                              <span
+                                className={cn(
+                                  'font-mono-meta text-xs tabular-nums leading-none',
+                                  isSelected
+                                    ? 'font-bold text-[#B99B69]'
+                                    : hasContent
+                                    ? 'font-semibold text-[var(--text-primary)]'
+                                    : 'text-[var(--text-muted)]'
+                                )}
+                              >
+                                {cell.dayNumber}
                               </span>
-                            )}
-                          </div>
-
-                          <div className="space-y-1 w-full mt-1">
-                            {dayEntries.slice(0, 2).map((entry) => {
-                              const isStart = entry.start_date === cell.date;
-                              const isEnd = entry.end_date === cell.date;
-                              const isRange = entry.entry_type !== 'SINGLE_DAY';
-                              return (
-                                <div
-                                  key={entry.id}
-                                  style={{ backgroundColor: `${entry.indicator_color}24`, borderColor: entry.indicator_color }}
-                                  className={cn(
-                                    'text-[10px] md:text-[11px] leading-tight px-1.5 py-0.5 truncate border-t border-b transition-transform duration-200 group-hover:translate-x-0.5',
-                                    isRange && !isStart && '-ml-2.5 pl-2.5',
-                                    isRange && !isEnd && '-mr-2.5 pr-2.5',
-                                    (!isRange || isStart) && 'rounded-l-xs',
-                                    (!isRange || isEnd) && 'rounded-r-xs'
-                                  )}
-                                >
-                                  {isStart || !isRange || cell.weekdayIndex === 0 ? entry.label : '···'}
-                                </div>
-                              );
-                            })}
-
-                            {dayEntries.length === 0 && dayStories.length > 0 && (
-                              <div className="text-[11px] text-[var(--text-primary)] font-medium line-clamp-2 leading-snug group-hover:text-[#B99B69] transition-colors">
-                                {dayStories[0].title}
-                              </div>
-                            )}
-                          </div>
-                        </motion.button>
-                      );
-                    })}
+                              <span className="flex items-center justify-center gap-0.5 min-h-[6px]" aria-hidden="true">
+                                {dotColors.map((col, idx) => (
+                                  <span
+                                    key={idx}
+                                    style={{ backgroundColor: col }}
+                                    className="h-1.5 w-1.5 rounded-full"
+                                  />
+                                ))}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
+
+                {/* Selected Date Summary Card immediately below matrix on mobile */}
+                <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+                    <div className="min-w-0">
+                      <p className="font-mono-meta text-[11px] text-[#B99B69]">TANGGAL TERPILIH</p>
+                      <h2 className="font-editorial text-xl font-medium truncate">
+                        {formatIndonesianDate(mobilePreviewDate)}
+                      </h2>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openDatePanel(mobilePreviewDate)}
+                      className="shrink-0"
+                    >
+                      <span>Buka Tanggal</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+
+                  {mobilePreviewEntries.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {mobilePreviewEntries.map((entry) => (
+                        <span
+                          key={entry.id}
+                          style={{ borderColor: entry.indicator_color, backgroundColor: `${entry.indicator_color}18` }}
+                          className="text-xs px-2.5 py-1 border rounded-sm font-medium text-[var(--text-primary)]"
+                        >
+                          {entry.label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {mobilePreviewStories.length > 0 ? (
+                    <div className="space-y-2">
+                      {mobilePreviewStories.map((st) => (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => openStoryDirectly(mobilePreviewDate, st)}
+                          className="w-full min-h-[48px] p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] rounded-sm flex items-center justify-between gap-3 text-left hover:border-[#B99B69] transition-colors cursor-pointer"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            {st.category_name && (
+                              <p className="font-mono-meta text-[10px] text-[#B99B69]">{st.category_name}</p>
+                            )}
+                            <p className="font-editorial text-lg font-medium truncate">{st.title}</p>
+                            {st.subtitle && (
+                              <p className="text-xs text-[var(--text-secondary)] line-clamp-1">{st.subtitle}</p>
+                            )}
+                          </div>
+                          <ArrowRight className="h-4 w-4 shrink-0 text-[#B99B69]" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--text-muted)] py-1">
+                      Belum ada cerita publik pada tanggal ini. Ketuk tanggal bertitik emas atau ubah ke tampilan Agenda.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* DESKTOP & TABLET FULL MONTH GRID (>= md) */}
+              <div
+                ref={gridRef}
+                onMouseMove={handleGridPointerMove}
+                onMouseLeave={handleGridPointerLeave}
+                className="hidden md:block relative border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden"
+              >
+                {!prefersReducedMotion && isFinePointer && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                    style={{
+                      opacity: 'var(--grid-spot, 0)',
+                      background:
+                        'radial-gradient(360px circle at var(--grid-mx, 50%) var(--grid-my, 50%), rgba(185, 155, 105, 0.085), transparent 65%)',
+                    }}
+                  />
+                )}
+
+                <div className="relative z-10 grid grid-cols-7 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/50">
+                  {WEEKDAY_NAMES_ID.map((dayName) => (
+                    <div
+                      key={dayName}
+                      className="py-3 px-2 text-center font-mono-meta text-xs tracking-wider text-[var(--text-muted)]"
+                    >
+                      {dayName}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="relative z-10 divide-y divide-[var(--border-hairline)]">
+                  {weeks.map((week, wIdx) => (
+                    <div key={wIdx} className="grid grid-cols-7 divide-x divide-[var(--border-hairline)]">
+                      {week.map((cell, cIdx) => {
+                        if (!cell.date || !cell.dayNumber) {
+                          return (
+                            <div
+                              key={`empty-${wIdx}-${cIdx}`}
+                              className="min-h-[112px] lg:min-h-[124px] bg-[var(--bg-surface)]/25"
+                            />
+                          );
+                        }
+
+                        const dayEntries = getEntriesForDate(cell.date, filteredEntries);
+                        const dayStories = getStoriesForDate(cell.date, filteredStories, filteredEntries);
+                        const isSelected = selectedDate === cell.date;
+                        const hasSpan = dayEntries.some((e) => e.entry_type !== 'SINGLE_DAY');
+                        const hasContent = dayEntries.length > 0 || dayStories.length > 0;
+
+                        return (
+                          <motion.button
+                            key={cell.date}
+                            type="button"
+                            data-cursor={hasContent ? 'Baca' : undefined}
+                            whileHover={prefersReducedMotion ? undefined : { backgroundColor: 'rgba(185, 155, 105, 0.09)' }}
+                            whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
+                            onClick={() => openDatePanel(cell.date!)}
+                            aria-label={formatIndonesianDate(cell.date)}
+                            className={cn(
+                              'group min-h-[112px] lg:min-h-[124px] p-2.5 text-left flex flex-col justify-between transition-colors duration-150 cursor-pointer relative',
+                              isSelected && 'bg-[#B99B69]/12 ring-1 ring-inset ring-[#B99B69]',
+                              hasSpan && !isSelected && 'bg-[#B99B69]/6'
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-1 w-full">
+                              <span
+                                className={cn(
+                                  'font-mono-meta text-sm tabular-nums transition-all duration-200',
+                                  dayStories.length > 0
+                                    ? 'font-semibold text-[var(--text-primary)] group-hover:text-[#B99B69] group-hover:translate-x-0.5'
+                                    : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
+                                )}
+                              >
+                                {cell.dayNumber}
+                              </span>
+                              {dayStories.length > 1 && (
+                                <span className="font-mono-meta text-[10px] text-[#B99B69] tabular-nums">
+                                  {dayStories.length} cerita
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="space-y-1 w-full mt-1">
+                              {dayEntries.slice(0, 2).map((entry) => {
+                                const isStart = entry.start_date === cell.date;
+                                const isEnd = entry.end_date === cell.date;
+                                const isRange = entry.entry_type !== 'SINGLE_DAY';
+                                return (
+                                  <div
+                                    key={entry.id}
+                                    style={{ backgroundColor: `${entry.indicator_color}24`, borderColor: entry.indicator_color }}
+                                    className={cn(
+                                      'text-[11px] leading-tight px-1.5 py-0.5 truncate border-t border-b transition-transform duration-200 group-hover:translate-x-0.5',
+                                      isRange && !isStart && '-ml-2.5 pl-2.5',
+                                      isRange && !isEnd && '-mr-2.5 pr-2.5',
+                                      (!isRange || isStart) && 'rounded-l-xs',
+                                      (!isRange || isEnd) && 'rounded-r-xs'
+                                    )}
+                                  >
+                                    {isStart || !isRange || cell.weekdayIndex === 0 ? entry.label : '···'}
+                                  </div>
+                                );
+                              })}
+
+                              {dayEntries.length === 0 && dayStories.length > 0 && (
+                                <div className="text-[11px] text-[var(--text-primary)] font-medium line-clamp-2 leading-snug group-hover:text-[#B99B69] transition-colors">
+                                  {dayStories[0].title}
+                                </div>
+                              )}
+                            </div>
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
               </div>
             </motion.div>
           )}
@@ -552,16 +745,17 @@ export function CalendarExplorerPage({
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               className="space-y-4"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <p className="font-mono-meta text-xs text-[var(--text-muted)]">
                   Pekan {activeWeekIdx + 1} dari {weeks.length} · {MONTH_NAMES_ID[month - 1]} 2026
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2">
                   <Button
                     variant="outline"
                     size="sm"
                     disabled={activeWeekIdx <= 0}
                     onClick={() => setActiveWeekIdx((i) => Math.max(0, i - 1))}
+                    className="w-full sm:w-auto"
                   >
                     Pekan Sebelumnya
                   </Button>
@@ -570,6 +764,7 @@ export function CalendarExplorerPage({
                     size="sm"
                     disabled={activeWeekIdx >= weeks.length - 1}
                     onClick={() => setActiveWeekIdx((i) => Math.min(weeks.length - 1, i + 1))}
+                    className="w-full sm:w-auto"
                   >
                     Pekan Berikutnya
                   </Button>
@@ -592,9 +787,9 @@ export function CalendarExplorerPage({
                       <TiltSpotlightCard
                         maxTilt={3}
                         borderGlow
-                        className="h-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm min-h-[220px] flex flex-col justify-between space-y-4 hover:border-[#B99B69]/50 transition-colors"
+                        className="h-full border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm min-h-[112px] md:min-h-[220px] flex flex-col justify-between space-y-3 md:space-y-4 hover:border-[#B99B69]/50 transition-colors"
                       >
-                        <div className="space-y-1">
+                        <div className="flex items-baseline justify-between md:block md:space-y-1">
                           <p className="font-mono-meta text-xs text-[var(--text-muted)]">
                             {WEEKDAY_NAMES_ID[idx]}
                           </p>
@@ -624,7 +819,7 @@ export function CalendarExplorerPage({
                                   setActiveStory(st);
                                   setPanelOpen(true);
                                 }}
-                                className="block w-full text-left text-xs p-2 border border-[var(--border-hairline)] rounded-sm hover:border-[#B99B69] hover:bg-[#B99B69]/8 transition-colors cursor-pointer"
+                                className="block w-full min-h-[44px] sm:min-h-0 text-left text-xs p-2.5 sm:p-2 border border-[var(--border-hairline)] rounded-sm hover:border-[#B99B69] hover:bg-[#B99B69]/8 transition-colors cursor-pointer"
                               >
                                 {st.title}
                               </button>
@@ -633,7 +828,7 @@ export function CalendarExplorerPage({
                               <button
                                 type="button"
                                 onClick={() => openDatePanel(cell.date!)}
-                                className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                                className="min-h-[40px] sm:min-h-0 inline-flex items-center text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                               >
                                 Buka tanggal
                               </button>

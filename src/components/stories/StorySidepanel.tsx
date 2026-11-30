@@ -20,8 +20,15 @@ interface StorySidepanelProps {
   onClose: () => void;
 }
 
-export function StorySidepanel({
-  open,
+export function StorySidepanel(props: StorySidepanelProps) {
+  return (
+    <AnimatePresence>
+      {props.open && <StorySidepanelDialog {...props} />}
+    </AnimatePresence>
+  );
+}
+
+function StorySidepanelDialog({
   selectedDate,
   storiesForDate,
   activeStory,
@@ -48,12 +55,18 @@ export function StorySidepanel({
   });
 
   useEffect(() => {
-    setScrollLocked(open);
-    return () => setScrollLocked(false);
-  }, [open, setScrollLocked]);
+    if (asideRef.current) {
+      asideRef.current.scrollTop = 0;
+    }
+    setReadPct(0);
+  }, [activeStory?.id, selectedDate]);
 
   useEffect(() => {
-    if (!open) return;
+    setScrollLocked(true);
+    return () => setScrollLocked(false);
+  }, [setScrollLocked]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -61,7 +74,7 @@ export function StorySidepanel({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [onClose]);
 
   const activeIdx = activeStory ? allPublicStories.findIndex((s) => s.id === activeStory.id) : -1;
   const prevStory = activeIdx > 0 ? allPublicStories[activeIdx - 1] : null;
@@ -77,46 +90,44 @@ export function StorySidepanel({
     : [];
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Panel cerita dokumenter">
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            onClick={onClose}
-            className="fixed inset-0 bg-[#171916]/65 backdrop-blur-[2px]"
-          />
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Panel cerita dokumenter">
+      {/* Backdrop */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.25 }}
+        onClick={onClose}
+        className="fixed inset-0 bg-[#171916]/65 backdrop-blur-[2px]"
+      />
 
-          {/* Slide-in Panel */}
-          <motion.aside
-            ref={asideRef}
-            initial={prefersReducedMotion ? { opacity: 0 } : { x: '100%', opacity: 0.7 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { x: '100%', opacity: 0.7 }}
-            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-            className={cn(
-              'relative z-10 w-full md:w-[54vw] lg:w-[48vw] max-w-3xl h-full overflow-y-auto shadow-2xl border-l transition-colors duration-300',
-              darkReading
-                ? 'dark bg-[#171916] text-[#F4F0E7] border-[#F4F0E7]/12'
-                : 'bg-[#F4F0E7] text-[#171916] border-[#171916]/12'
-            )}
-          >
-            {/* Top sticky control bar + drawer reading progress */}
-            <div
-              className={cn(
-                'sticky top-0 z-20 border-b backdrop-blur-md transition-colors duration-300',
-                darkReading
-                  ? 'bg-[#171916]/90 border-[#F4F0E7]/12'
-                  : 'bg-[#F4F0E7]/90 border-[#171916]/12'
-              )}
-            >
-              <div className="flex items-center justify-between gap-4 px-6 py-4">
-                <div className="flex items-center gap-2 text-xs font-mono-meta text-[#B99B69] truncate">
+      {/* Slide-in Panel */}
+      <motion.aside
+        ref={asideRef}
+        initial={prefersReducedMotion ? { opacity: 0 } : { x: '100%', opacity: 0.7 }}
+        animate={{ x: 0, opacity: 1 }}
+        exit={prefersReducedMotion ? { opacity: 0 } : { x: '100%', opacity: 0.7 }}
+        transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+        className={cn(
+          'relative z-10 w-full md:w-[54vw] lg:w-[48vw] max-w-3xl h-[100dvh] overflow-y-auto shadow-2xl border-l transition-colors duration-300',
+          darkReading
+            ? 'dark bg-[#171916] text-[#F4F0E7] border-[#F4F0E7]/12'
+            : 'bg-[#F4F0E7] text-[#171916] border-[#171916]/12'
+        )}
+      >
+        {/* Top sticky control bar + drawer reading progress */}
+        <div
+          className={cn(
+            'sticky top-0 z-20 border-b backdrop-blur-md transition-colors duration-300',
+            darkReading
+              ? 'bg-[#171916]/90 border-[#F4F0E7]/12'
+              : 'bg-[#F4F0E7]/90 border-[#171916]/12'
+          )}
+        >
+              <div className="flex items-center justify-between gap-2 sm:gap-4 px-4 sm:px-6 py-3 sm:py-4">
+                <div className="flex items-center gap-2 text-xs font-mono-meta text-[#B99B69] min-w-0 truncate">
                   <Calendar className="h-3.5 w-3.5 shrink-0" />
-                  <span>{selectedDate ? formatIndonesianDate(selectedDate) : 'Arsip 2026'}</span>
+                  <span className="truncate">{selectedDate ? formatIndonesianDate(selectedDate) : 'Arsip 2026'}</span>
                   {activeStory && !prefersReducedMotion && (
                     <span className="text-[10px] text-[var(--text-muted)] tabular-nums ml-1">
                       · {readPct}%
@@ -129,7 +140,7 @@ export function StorySidepanel({
                     type="button"
                     onClick={() => setDarkReading((d) => !d)}
                     aria-label={darkReading ? 'Baca dalam mode terang' : 'Baca dalam mode gelap'}
-                    className="p-2 rounded-sm hover:bg-[var(--bg-surface)]/50 transition-colors cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-sm hover:bg-[var(--bg-surface)]/50 transition-colors cursor-pointer"
                   >
                     <AnimatePresence mode="wait" initial={false}>
                       {darkReading ? (
@@ -161,7 +172,7 @@ export function StorySidepanel({
                     type="button"
                     onClick={onClose}
                     aria-label="Tutup panel cerita"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-hairline)] rounded-sm hover:bg-[var(--bg-surface)]/40 transition-colors cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 text-xs font-medium border border-[var(--border-hairline)] rounded-sm hover:bg-[var(--bg-surface)]/40 transition-colors cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                     <span>Tutup</span>
@@ -178,7 +189,7 @@ export function StorySidepanel({
               )}
             </div>
 
-            <div className="p-6 md:p-10 space-y-8">
+            <div className="p-4 sm:p-6 md:p-10 space-y-6 sm:space-y-8">
               {/* Multi-story selector */}
               {storiesForDate.length > 1 && (
                 <div className="space-y-2 pb-5 border-b border-[var(--border-hairline)]">
@@ -192,7 +203,7 @@ export function StorySidepanel({
                         type="button"
                         onClick={() => onSelectStory(st)}
                         className={cn(
-                          'px-3.5 py-2 text-xs font-medium rounded-sm border transition-colors text-left cursor-pointer',
+                          'min-h-[44px] px-3.5 py-2 text-xs font-medium rounded-sm border transition-colors text-left cursor-pointer',
                           activeStory?.id === st.id
                             ? 'border-[#B99B69] bg-[#B99B69]/15 text-[#B99B69]'
                             : 'border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -252,6 +263,7 @@ export function StorySidepanel({
                           src={activeStory.cover_image_url}
                           alt={activeStory.title}
                           title={activeStory.title}
+                          priority
                           aspectClass="aspect-[16/10]"
                         />
                       </ClipReveal>
@@ -303,13 +315,13 @@ export function StorySidepanel({
 
                     <nav
                       aria-label="Navigasi antar cerita"
-                      className="pt-6 border-t border-[var(--border-hairline)] grid grid-cols-2 gap-4"
+                      className="pt-6 border-t border-[var(--border-hairline)] grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
                     >
                       {prevStory ? (
                         <button
                           type="button"
                           onClick={() => onSelectStory(prevStory)}
-                          className="group flex flex-col items-start gap-1 p-3 border border-[var(--border-hairline)] rounded-sm hover:border-[#B99B69] transition-colors text-left cursor-pointer"
+                          className="group min-h-[52px] flex flex-col items-start gap-1 p-3.5 border border-[var(--border-hairline)] rounded-sm hover:border-[#B99B69] transition-colors text-left cursor-pointer"
                         >
                           <span className="inline-flex items-center gap-1 font-mono-meta text-[11px] text-[var(--text-muted)]">
                             <ArrowLeft className="h-3 w-3 transition-transform group-hover:-translate-x-0.5" /> Sebelumnya
@@ -324,7 +336,7 @@ export function StorySidepanel({
                         <button
                           type="button"
                           onClick={() => onSelectStory(nextStory)}
-                          className="group flex flex-col items-end gap-1 p-3 border border-[var(--border-hairline)] rounded-sm hover:border-[#B99B69] transition-colors text-right cursor-pointer"
+                          className="group min-h-[52px] flex flex-col items-end gap-1 p-3.5 border border-[var(--border-hairline)] rounded-sm hover:border-[#B99B69] transition-colors text-right cursor-pointer"
                         >
                           <span className="inline-flex items-center gap-1 font-mono-meta text-[11px] text-[var(--text-muted)]">
                             Berikutnya <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
@@ -352,9 +364,7 @@ export function StorySidepanel({
                 )}
               </AnimatePresence>
             </div>
-          </motion.aside>
-        </div>
-      )}
-    </AnimatePresence>
+      </motion.aside>
+    </div>
   );
 }

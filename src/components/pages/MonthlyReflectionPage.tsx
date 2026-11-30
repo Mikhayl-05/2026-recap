@@ -50,25 +50,26 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
   }, [safeMonth]);
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12 space-y-10">
+    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12 space-y-8 sm:space-y-10">
       {/* Month Navigator */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-[var(--border-hairline)] pb-4 sm:pb-5">
           <button
             type="button"
             onClick={() => onNavigate(`/calendar?month=${safeMonth}`)}
-            className="group inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            className="group inline-flex items-center gap-2 min-h-[44px] sm:min-h-0 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
             <span>Kembali ke Kalender {MONTH_NAMES_ID[safeMonth - 1]}</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
               disabled={safeMonth <= 1}
               onClick={() => onNavigate(`/reflections/${safeMonth - 1}`)}
+              className="w-full sm:w-auto"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Bulan Lalu</span>
@@ -78,6 +79,7 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
               size="sm"
               disabled={safeMonth >= 12}
               onClick={() => onNavigate(`/reflections/${safeMonth + 1}`)}
+              className="w-full sm:w-auto"
             >
               <span>Bulan Berikut</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -88,7 +90,7 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
         {/* 12-Month Quick Chapter Ribbon */}
         <nav
           aria-label="Pilih bulan refleksi"
-          className="flex items-center gap-1 overflow-x-auto pb-1 border-b border-[var(--border-hairline)]"
+          className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1 border-b border-[var(--border-hairline)]"
         >
           {MONTH_SHORT_ID.map((label, idx) => {
             const mNum = idx + 1;
@@ -99,7 +101,7 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
                 type="button"
                 onClick={() => onNavigate(`/reflections/${mNum}`)}
                 className={cn(
-                  'relative px-2.5 py-2 text-xs font-mono-meta whitespace-nowrap shrink-0 transition-colors cursor-pointer',
+                  'relative min-h-[44px] sm:min-h-0 px-2.5 py-2 text-xs font-mono-meta whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center',
                   active ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 )}
               >
@@ -154,6 +156,7 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
                   src={reflection.cover_image_url}
                   alt={reflection.title}
                   title={reflection.title}
+                  priority
                   aspectClass="aspect-[16/9]"
                 />
               </ParallaxFrame>
@@ -210,7 +213,7 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
           <TiltSpotlightCard
             maxTilt={1.8}
             borderGlow
-            className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-12 md:p-16 text-center space-y-5 rounded-sm"
+            className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-6 sm:p-10 md:p-16 text-center space-y-5 rounded-sm"
           >
             <motion.div
               animate={prefersReducedMotion ? undefined : { rotate: [0, 360] }}

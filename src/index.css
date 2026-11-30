@@ -23,6 +23,10 @@
   --text-muted: #76746B;
   --border-hairline: rgba(23, 25, 22, 0.12);
   --accent-gold: #9A7C4B;
+  --scrollbar-track: rgba(231, 223, 208, 0.35);
+  --scrollbar-thumb: rgba(154, 124, 75, 0.38);
+  --scrollbar-thumb-hover: rgba(154, 124, 75, 0.72);
+  --scrollbar-thumb-active: #9A7C4B;
 }
 
 .dark {
@@ -34,12 +38,18 @@
   --text-muted: #A6A49B;
   --border-hairline: rgba(244, 240, 231, 0.12);
   --accent-gold: #B99B69;
+  --scrollbar-track: rgba(41, 43, 38, 0.45);
+  --scrollbar-thumb: rgba(185, 155, 105, 0.36);
+  --scrollbar-thumb-hover: rgba(185, 155, 105, 0.72);
+  --scrollbar-thumb-active: #B99B69;
 }
 
 html {
   font-family: var(--font-sans);
   background-color: var(--bg-canvas);
   color: var(--text-primary);
+  scroll-padding-top: 76px;
+  -webkit-tap-highlight-color: rgba(185, 155, 105, 0.18);
 }
 
 body {
@@ -50,6 +60,64 @@ body {
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Editorial Archival Custom Scrollbars (Chromium / Safari / WebKit) */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+html::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+  border-left: 1px solid var(--border-hairline);
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background-color 180ms ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Firefox fallback without overriding WebKit custom scrollbars in Chromium */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
 }
 
 .font-editorial {
@@ -67,6 +135,34 @@ body {
 
 .text-balance {
   text-wrap: balance;
+}
+
+.no-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.editorial-prose,
+.tiptap-editor-content .ProseMirror {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.editorial-prose img,
+.editorial-prose video,
+.editorial-prose pre,
+.editorial-prose table {
+  max-width: 100%;
+}
+
+.editorial-prose pre {
+  overflow-x: auto;
 }
 
 /* Subtle archival film grain overlay (non-interactive, compositor-safe) */
