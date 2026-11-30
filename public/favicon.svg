@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="10" fill="#171916" />
+  <rect x="4" y="4" width="56" height="56" rx="7" fill="none" stroke="#B99B69" stroke-opacity="0.45" stroke-width="1" />
+  <circle cx="32" cy="32" r="21" fill="none" stroke="#B99B69" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="3 4" />
+  <polygon points="32,7 34.5,11 32,15 29.5,11" fill="#B99B69" />
+  <text
+    x="32"
+    y="39"
+    text-anchor="middle"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="22"
+    font-weight="600"
+    letter-spacing="1"
+    fill="#F4F0E7"
+  >26</text>
+</svg>

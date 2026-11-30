@@ -15,6 +15,7 @@ import {
 } from '../motion/InteractivePrimitives';
 import { useMotionSettings } from '../motion/MotionProvider';
 import { cn } from '../../lib/utils/cn';
+import { syncClientRouteMeta } from '../../lib/seo/ogManager';
 
 interface MonthlyReflectionPageProps {
   month: number;
@@ -48,6 +49,13 @@ export function MonthlyReflectionPage({ month, onNavigate }: MonthlyReflectionPa
       active = false;
     };
   }, [safeMonth]);
+
+  useEffect(() => {
+    syncClientRouteMeta({
+      pathname: `/reflections/${safeMonth}`,
+      publicReflection: reflection,
+    });
+  }, [safeMonth, reflection]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12 space-y-8 sm:space-y-10">

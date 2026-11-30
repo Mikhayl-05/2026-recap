@@ -26,6 +26,7 @@ import { useMotionSettings } from '../motion/MotionProvider';
 import { BlurFadeReveal, ScrambleText } from '../motion/TextChoreography';
 import { TiltSpotlightCard } from '../motion/InteractivePrimitives';
 import { EditorialImage } from '../ui/EditorialImage';
+import { syncClientRouteMeta } from '../../lib/seo/ogManager';
 
 type CalendarViewMode = 'month' | 'week' | 'agenda';
 
@@ -215,6 +216,24 @@ export function CalendarExplorerPage({
     setPanelOpen(false);
     window.history.pushState({}, '', `/calendar?month=${month}`);
   };
+
+  useEffect(() => {
+    const activePublicStory =
+      panelOpen && activeStory && activeStory.status === 'PUBLISHED' && activeStory.visibility === 'PUBLIC'
+        ? activeStory
+        : null;
+    const sp = new URLSearchParams();
+    sp.set('month', String(month));
+    if (activePublicStory) {
+      sp.set('date', activePublicStory.story_date);
+      sp.set('story', activePublicStory.slug);
+    }
+    syncClientRouteMeta({
+      pathname: '/calendar',
+      searchParams: sp,
+      publicStory: activePublicStory,
+    });
+  }, [month, activeStory, panelOpen]);
 
   const jumpToday2026 = () => {
     const now = new Date();

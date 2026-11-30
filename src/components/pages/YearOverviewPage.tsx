@@ -7,6 +7,7 @@ import { formatIndonesianDate } from '../../lib/calendar/calendar2026';
 import { EditorialImage } from '../ui/EditorialImage';
 import { AmbientParticlesCanvas } from '../motion/AmbientParticlesCanvas';
 import { useMotionSettings } from '../motion/MotionProvider';
+import { setCachedSiteSettings, syncClientRouteMeta } from '../../lib/seo/ogManager';
 import {
   AnimatedCounter,
   BlurFadeReveal,
@@ -64,6 +65,10 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
         if (active) {
           setData(json);
           setLoading(false);
+          if (json.settings) {
+            setCachedSiteSettings(json.settings);
+            syncClientRouteMeta({ pathname: '/', settings: json.settings });
+          }
         }
       })
       .catch(() => {

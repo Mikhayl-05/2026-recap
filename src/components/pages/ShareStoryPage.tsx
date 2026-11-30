@@ -16,6 +16,7 @@ import {
 } from '../motion/InteractivePrimitives';
 import { AmbientParticlesCanvas } from '../motion/AmbientParticlesCanvas';
 import { useMotionSettings } from '../motion/MotionProvider';
+import { syncClientRouteMeta } from '../../lib/seo/ogManager';
 
 interface ShareStoryPageProps {
   token: string;
@@ -29,11 +30,7 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Inject noindex meta dynamically for unlisted share pages
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
-    meta.content = 'noindex, nofollow';
-    document.head.appendChild(meta);
+    syncClientRouteMeta({ pathname: `/s/${token}` });
 
     fetch(`/api/share/${encodeURIComponent(token)}`)
       .then(async (res) => {
@@ -48,10 +45,6 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
         setError(err.message);
         setLoading(false);
       });
-
-    return () => {
-      meta.remove();
-    };
   }, [token]);
 
   if (loading) {

@@ -23,6 +23,7 @@ import {
 } from './components/motion/MotionProvider';
 import { EditorialCursor } from './components/motion/EditorialCursor';
 import { PageTransitionShell } from './components/motion/PageTransitionShell';
+import { syncClientRouteMeta } from './lib/seo/ogManager';
 
 class AppErrorBoundary extends Component<
   { children: React.ReactNode },
@@ -106,6 +107,14 @@ function RouterShell() {
       applyRouteDefaultTheme('light');
     }
   }, [pathname, showInitialIntro, applyRouteDefaultTheme]);
+
+  // Keep Open Graph, Twitter Card, Canonical, and JSON-LD synced across client SPA transitions
+  useEffect(() => {
+    syncClientRouteMeta({
+      pathname: showInitialIntro ? '/intro' : pathname,
+      searchParams: new URLSearchParams(search),
+    });
+  }, [pathname, search, showInitialIntro]);
 
   // Route: /intro or fresh session arrival on '/'
   if (pathname === '/intro' || showInitialIntro) {

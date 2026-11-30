@@ -79,8 +79,62 @@ import {
 } from './src/lib/calendar/calendar2026';
 import { MONTH_COVER_MAP } from './src/lib/seed/demoData';
 import { getSupabaseAdminClient } from './src/lib/supabase/server';
+import {
+  CANONICAL_SITE_URL,
+  escapeXml,
+  injectHeadMeta,
+  normalizeSiteOrigin,
+  resolveRouteMeta,
+  type ResolvedPageMeta,
+} from './src/lib/seo/serverMeta';
 
 const PORT = Number(process.env.PORT || 3000);
+
+function getConfiguredSiteOrigin(): string {
+  const custom = process.env.PUBLIC_SITE_URL?.trim();
+  if (custom) return normalizeSiteOrigin(custom);
+  const appUrl = process.env.APP_URL?.trim();
+  if (appUrl && !appUrl.includes('.run.app')) {
+    return normalizeSiteOrigin(appUrl);
+  }
+  return CANONICAL_SITE_URL;
+}
+
+function resolveRequestPageMeta(req: Request): ResolvedPageMeta {
+  const siteOrigin = getConfiguredSiteOrigin();
+  const parsed = new URL(req.originalUrl || '/', siteOrigin);
+  const pathname = parsed.pathname;
+  const searchParams = parsed.searchParams;
+  const settings = getSiteSettings();
+
+  let publicStory = null;
+  let publicReflection = null;
+  let publicYearly = null;
+
+  if (pathname === '/calendar') {
+    const storySlug = searchParams.get('story');
+    if (storySlug) {
+      publicStory = getPublicStoryBySlug(storySlug);
+    }
+  } else if (pathname.startsWith('/reflections/')) {
+    const monthNum = Number(pathname.slice('/reflections/'.length));
+    if (Number.isInteger(monthNum) && monthNum >= 1 && monthNum <= 12) {
+      publicReflection = getPublicMonthlyReflection(monthNum);
+    }
+  } else if (pathname === '/the-year') {
+    publicYearly = getPublicYearlyReflection();
+  }
+
+  return resolveRouteMeta({
+    pathname,
+    searchParams,
+    siteOrigin,
+    settings,
+    publicStory,
+    publicReflection,
+    publicYearly,
+  });
+}
 
 interface AuthedRequest extends Request {
   owner?: SessionPayload;
@@ -163,7 +217,7 @@ async function createAppServer() {
   });
 
   // --------------------------------------------------------------------------
-  // HEALTH
+  // HEALTH & SEO DISCOVERY (robots.txt / sitemap.xml)
   // --------------------------------------------------------------------------
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -171,6 +225,89 @@ async function createAppServer() {
       mode: getBackendMode(),
       year: 2026,
     });
+  });
+
+  app.get('/robots.txt', (_req, res) => {
+    const siteOrigin = getConfiguredSiteOrigin();
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Allow: /calendar',
+        'Allow: /reflections/',
+        'Allow: /the-year',
+        'Disallow: /admin',
+        'Disallow: /api/',
+        'Disallow: /s/',
+        '',
+        `Sitemap: ${siteOrigin}/sitemap.xml`,
+      ].join('\n')
+    );
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    try {
+      const siteOrigin = getConfiguredSiteOrigin();
+      const stories = listPublicStories();
+      const reflections = listPublicMonthlyReflections();
+      const yearly = getPublicYearlyReflection();
+      const reflectionMap = new Map(reflections.map((r) => [r.month, r]));
+
+      const urls: Array<{ loc: string; lastmod?: string; priority: string; changefreq: string }> = [
+        { loc: `${siteOrigin}/`, priority: '1.0', changefreq: 'weekly' },
+        { loc: `${siteOrigin}/calendar`, priority: '0.9', changefreq: 'daily' },
+        {
+          loc: `${siteOrigin}/the-year`,
+          lastmod: yearly?.updated_at?.slice(0, 10),
+          priority: '0.9',
+          changefreq: 'weekly',
+        },
+      ];
+
+      for (let m = 1; m <= 12; m += 1) {
+        const ref = reflectionMap.get(m);
+        urls.push({
+          loc: `${siteOrigin}/reflections/${m}`,
+          lastmod: ref?.updated_at?.slice(0, 10),
+          priority: '0.8',
+          changefreq: 'monthly',
+        });
+      }
+
+      for (const s of stories) {
+        const m = Number(s.story_date.slice(5, 7)) || 1;
+        urls.push({
+          loc: `${siteOrigin}/calendar?month=${m}&date=${encodeURIComponent(s.story_date)}&story=${encodeURIComponent(s.slug)}`,
+          lastmod: s.updated_at?.slice(0, 10),
+          priority: '0.7',
+          changefreq: 'monthly',
+        });
+      }
+
+      const xml = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ...urls.map((u) =>
+          [
+            '  <url>',
+            `    <loc>${escapeXml(u.loc)}</loc>`,
+            ...(u.lastmod ? [`    <lastmod>${escapeXml(u.lastmod)}</lastmod>`] : []),
+            `    <changefreq>${u.changefreq}</changefreq>`,
+            `    <priority>${u.priority}</priority>`,
+            '  </url>',
+          ].join('\n')
+        ),
+        '</urlset>',
+      ].join('\n');
+
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      res.send(xml);
+    } catch (err) {
+      handleRouteError(err, res);
+    }
   });
 
   // --------------------------------------------------------------------------
@@ -842,18 +979,52 @@ async function createAppServer() {
   });
 
   // --------------------------------------------------------------------------
-  // VITE / STATIC SPA FALLBACK
+  // VITE / STATIC SPA FALLBACK WITH SERVER-SIDE OG META INJECTION
   // --------------------------------------------------------------------------
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    const distHtmlPath = path.join(distDir, 'index.html');
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (req, res) => {
+      try {
+        const template = fs.readFileSync(distHtmlPath, 'utf8');
+        const meta = resolveRequestPageMeta(req);
+        const html = injectHeadMeta(template, meta);
+        res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(html);
+      } catch {
+        res.sendFile(distHtmlPath);
+      }
     });
   } else {
     const vite = await createViteServer({
       server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
+    });
+    app.get('*', async (req, res, next) => {
+      const reqPath = req.path;
+      if (
+        reqPath.startsWith('/api/') ||
+        reqPath.startsWith('/@') ||
+        reqPath.startsWith('/src/') ||
+        reqPath.startsWith('/node_modules/') ||
+        Boolean(path.extname(reqPath)) ||
+        'import' in req.query ||
+        'url' in req.query ||
+        (req.headers.accept && req.headers.accept.includes('javascript'))
+      ) {
+        return next();
+      }
+      try {
+        const indexPath = path.resolve(process.cwd(), 'index.html');
+        const rawHtml = fs.readFileSync(indexPath, 'utf8');
+        const meta = resolveRequestPageMeta(req);
+        const injected = injectHeadMeta(rawHtml, meta);
+        const html = await vite.transformIndexHtml(req.originalUrl, injected);
+        return res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').end(html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        return next(err);
+      }
     });
     app.use(vite.middlewares);
   }

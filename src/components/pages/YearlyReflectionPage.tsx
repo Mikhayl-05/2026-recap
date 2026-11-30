@@ -23,6 +23,7 @@ import {
   TiltSpotlightCard,
 } from '../motion/InteractivePrimitives';
 import { cn } from '../../lib/utils/cn';
+import { syncClientRouteMeta } from '../../lib/seo/ogManager';
 
 interface TheYearPayload {
   yearly: YearlyReflection | null;
@@ -50,7 +51,13 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
   useEffect(() => {
     fetch('/api/public/the-year')
       .then((r) => r.json())
-      .then((json: TheYearPayload) => setData(json))
+      .then((json: TheYearPayload) => {
+        setData(json);
+        syncClientRouteMeta({
+          pathname: '/the-year',
+          publicYearly: json.yearly,
+        });
+      })
       .catch(() => {});
   }, []);
 
