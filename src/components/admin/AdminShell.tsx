@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import {
   BookOpen,
   Calendar,
@@ -54,14 +55,21 @@ export function AdminShell({ currentPath, onNavigate, children }: AdminShellProp
                   type="button"
                   onClick={() => onNavigate(item.path)}
                   className={cn(
-                    'flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer text-left',
+                    'relative flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-sm whitespace-nowrap shrink-0 transition-colors cursor-pointer text-left',
                     active
-                      ? 'bg-[#B99B69]/15 text-[var(--text-primary)] border border-[#B99B69]/40'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/70 border border-transparent'
+                      ? 'text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/70'
                   )}
                 >
-                  <Icon className="h-4 w-4 text-[#B99B69]" />
-                  <span>{item.label}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="admin-nav-active"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 bg-[#B99B69]/15 border border-[#B99B69]/40 rounded-sm"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-4 w-4 text-[#B99B69]" />
+                  <span className="relative z-10">{item.label}</span>
                 </button>
               );
             })}

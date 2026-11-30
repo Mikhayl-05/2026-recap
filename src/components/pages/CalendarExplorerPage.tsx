@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   BookOpen,
   Calendar as CalendarIcon,
@@ -20,6 +21,7 @@ import {
 import { StorySidepanel } from '../stories/StorySidepanel';
 import { Button, Input, Select } from '../ui/primitives';
 import { cn } from '../../lib/utils/cn';
+import { useMotionSettings } from '../motion/MotionProvider';
 
 type CalendarViewMode = 'month' | 'week' | 'agenda';
 
@@ -36,12 +38,14 @@ export function CalendarExplorerPage({
   initialStorySlug = null,
   onNavigate,
 }: CalendarExplorerPageProps) {
+  const { prefersReducedMotion } = useMotionSettings();
   const [month, setMonth] = useState<number>(() => {
     if (initialDate && initialDate.startsWith('2026-')) {
       return Number(initialDate.slice(5, 7));
     }
     return Math.min(12, Math.max(1, initialMonth));
   });
+  const [monthDirection, setMonthDirection] = useState<1 | -1>(1);
   const [viewMode, setViewMode] = useState<CalendarViewMode>('month');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,6 +59,11 @@ export function CalendarExplorerPage({
   const [categories, setCategories] = useState<StoryCategory[]>([]);
   const [reflections, setReflections] = useState<Array<{ month: number; title: string }>>([]);
   const [loading, setLoading] = useState(true);
+
+  const changeMonth = (targetMonth: number) => {
+    setMonthDirection(targetMonth >= month ? 1 : -1);
+    setMonth(targetMonth);
+  };
 
   useEffect(() => {
     let active = true;
@@ -163,7 +172,7 @@ export function CalendarExplorerPage({
   const handleSelectStory = (story: Story) => {
     setActiveStory(story);
     setSelectedDate(story.story_date);
-    setMonth(Number(story.story_date.slice(5, 7)));
+    changeMonth(Number(story.story_date.slice(5, 7)));
     window.history.pushState(
       {},
       '',
@@ -181,11 +190,10 @@ export function CalendarExplorerPage({
     if (now.getFullYear() === 2026) {
       const m = now.getMonth() + 1;
       const d = formatDate2026(m, now.getDate());
-      setMonth(m);
+      changeMonth(m);
       openDatePanel(d);
     } else {
-      // Fallback safely inside 2026
-      setMonth(11);
+      changeMonth(11);
     }
   };
 
@@ -205,16 +213,25 @@ export function CalendarExplorerPage({
             PENJELAJAH KALENDER · SENIN – MINGGU · 2026
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <h1 className="font-editorial text-4xl md:text-5xl font-medium">
-              {MONTH_NAMES_ID[month - 1]} 2026
-            </h1>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.h1
+                key={`title-${month}`}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: monthDirection * 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -monthDirection * 8 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="font-editorial text-4xl md:text-5xl font-medium"
+              >
+                {MONTH_NAMES_ID[month - 1]} 2026
+              </motion.h1>
+            </AnimatePresence>
             <div className="flex items-center gap-1.5">
               <Button
                 variant="outline"
                 size="icon"
                 aria-label="Bulan sebelumnya"
                 disabled={month <= 1}
-                onClick={() => setMonth((m) => navigateMonth2026(m, -1))}
+                onClick={() => changeMonth(navigateMonth2026(month, -1))}
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -223,7 +240,7 @@ export function CalendarExplorerPage({
                 size="icon"
                 aria-label="Bulan berikutnya"
                 disabled={month >= 12}
-                onClick={() => setMonth((m) => navigateMonth2026(m, 1))}
+                onClick={() => changeMonth(navigateMonth2026(month, 1))}
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -235,7 +252,7 @@ export function CalendarExplorerPage({
           <Select
             aria-label="Lompat ke bulan 2026"
             value={String(month)}
-            onChange={(e) => setMonth(Number(e.target.value))}
+            onChange={(e) => changeMonth(Number(e.target.value))}
             className="w-40"
           >
             {MONTH_NAMES_ID.map((name, i) => (
@@ -285,7 +302,7 @@ export function CalendarExplorerPage({
           </Select>
         </div>
 
-        {/* View Mode Segmented Buttons */}
+        {/* View Mode Segmented Buttons with shared layoutId indicator */}
         <div className="inline-flex items-center gap-1 p-1 border border-[var(--border-hairline)] bg-[var(--bg-surface)]/60 rounded-sm self-start">
           {(
             [
@@ -293,31 +310,48 @@ export function CalendarExplorerPage({
               { id: 'week', label: 'Mingguan' },
               { id: 'agenda', label: 'Agenda' },
             ] as const
-          ).map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              onClick={() => setViewMode(mode.id)}
-              className={cn(
-                'px-3.5 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer',
-                viewMode === mode.id
-                  ? 'bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              )}
-            >
-              {mode.label}
-            </button>
-          ))}
+          ).map((mode) => {
+            const active = viewMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => setViewMode(mode.id)}
+                className={cn(
+                  'relative px-3.5 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer',
+                  active
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="calendar-view-tab"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 bg-[var(--bg-canvas)] rounded-sm shadow-xs"
+                  />
+                )}
+                <span className="relative z-10">{mode.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {loading ? (
         <div className="h-[520px] bg-[var(--bg-surface)] animate-pulse rounded-sm" />
       ) : (
-        <>
+        <AnimatePresence mode="wait">
           {/* MONTH VIEW (Monday - Sunday) */}
           {viewMode === 'month' && (
-            <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden">
+            <motion.div
+              key={`month-grid-${month}`}
+              initial={prefersReducedMotion ? false : { opacity: 0, x: monthDirection * 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, x: -monthDirection * 18 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden"
+            >
               <div className="grid grid-cols-7 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]/50">
                 {WEEKDAY_NAMES_ID.map((dayName) => (
                   <div
@@ -346,15 +380,17 @@ export function CalendarExplorerPage({
                       const dayStories = getStoriesForDate(cell.date, filteredStories, filteredEntries);
                       const isSelected = selectedDate === cell.date;
                       const hasSpan = dayEntries.some((e) => e.entry_type !== 'SINGLE_DAY');
+                      const hasContent = dayEntries.length > 0 || dayStories.length > 0;
 
                       return (
                         <button
                           key={cell.date}
                           type="button"
+                          data-cursor={hasContent ? 'Baca' : undefined}
                           onClick={() => openDatePanel(cell.date!)}
                           aria-label={formatIndonesianDate(cell.date)}
                           className={cn(
-                            'min-h-[96px] md:min-h-[124px] p-2 md:p-2.5 text-left flex flex-col justify-between transition-colors hover:bg-[var(--bg-surface)]/60 cursor-pointer relative',
+                            'group min-h-[96px] md:min-h-[124px] p-2 md:p-2.5 text-left flex flex-col justify-between transition-all duration-150 hover:bg-[var(--bg-surface)]/70 active:scale-[0.99] cursor-pointer relative',
                             isSelected && 'bg-[#B99B69]/12 ring-1 ring-inset ring-[#B99B69]',
                             hasSpan && !isSelected && 'bg-[#B99B69]/6'
                           )}
@@ -362,9 +398,9 @@ export function CalendarExplorerPage({
                           <div className="flex items-center justify-between gap-1 w-full">
                             <span
                               className={cn(
-                                'font-mono-meta text-xs md:text-sm tabular-nums',
+                                'font-mono-meta text-xs md:text-sm tabular-nums transition-colors',
                                 dayStories.length > 0
-                                  ? 'font-semibold text-[var(--text-primary)]'
+                                  ? 'font-semibold text-[var(--text-primary)] group-hover:text-[#B99B69]'
                                   : 'text-[var(--text-muted)]'
                               )}
                             >
@@ -388,7 +424,7 @@ export function CalendarExplorerPage({
                                   key={entry.id}
                                   style={{ backgroundColor: `${entry.indicator_color}24`, borderColor: entry.indicator_color }}
                                   className={cn(
-                                    'text-[10px] md:text-[11px] leading-tight px-1.5 py-0.5 truncate border-t border-b',
+                                    'text-[10px] md:text-[11px] leading-tight px-1.5 py-0.5 truncate border-t border-b transition-opacity group-hover:opacity-95',
                                     isRange && !isStart && '-ml-2.5 pl-2.5',
                                     isRange && !isEnd && '-mr-2.5 pr-2.5',
                                     (!isRange || isStart) && 'rounded-l-xs',
@@ -401,7 +437,7 @@ export function CalendarExplorerPage({
                             })}
 
                             {dayEntries.length === 0 && dayStories.length > 0 && (
-                              <div className="text-[11px] text-[var(--text-primary)] font-medium line-clamp-2 leading-snug">
+                              <div className="text-[11px] text-[var(--text-primary)] font-medium line-clamp-2 leading-snug group-hover:text-[#B99B69] transition-colors">
                                 {dayStories[0].title}
                               </div>
                             )}
@@ -412,12 +448,19 @@ export function CalendarExplorerPage({
                   </div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           )}
 
           {/* WEEK VIEW */}
           {viewMode === 'week' && (
-            <div className="space-y-4">
+            <motion.div
+              key={`week-grid-${month}-${activeWeekIdx}`}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-4"
+            >
               <div className="flex items-center justify-between">
                 <p className="font-mono-meta text-xs text-[var(--text-muted)]">
                   Pekan {activeWeekIdx + 1} dari {weeks.length} · {MONTH_NAMES_ID[month - 1]} 2026
@@ -449,9 +492,12 @@ export function CalendarExplorerPage({
                     : [];
                   const dayEntries = cell.date ? getEntriesForDate(cell.date, filteredEntries) : [];
                   return (
-                    <div
+                    <motion.div
                       key={`wk-${idx}`}
-                      className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm min-h-[220px] flex flex-col justify-between space-y-4"
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25, delay: idx * 0.03 }}
+                      className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm min-h-[220px] flex flex-col justify-between space-y-4 hover:border-[#B99B69]/40 transition-colors"
                     >
                       <div className="space-y-1">
                         <p className="font-mono-meta text-xs text-[var(--text-muted)]">
@@ -477,6 +523,7 @@ export function CalendarExplorerPage({
                             <button
                               key={st.id}
                               type="button"
+                              data-cursor="Baca"
                               onClick={() => {
                                 setSelectedDate(cell.date);
                                 setActiveStory(st);
@@ -500,16 +547,23 @@ export function CalendarExplorerPage({
                       ) : (
                         <p className="text-xs text-[var(--text-muted)]">Di luar bulan ini</p>
                       )}
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
-            </div>
+            </motion.div>
           )}
 
           {/* AGENDA VIEW */}
           {viewMode === 'agenda' && (
-            <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm divide-y divide-[var(--border-hairline)]">
+            <motion.div
+              key={`agenda-${month}`}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm divide-y divide-[var(--border-hairline)]"
+            >
               {agendaStories.length === 0 ? (
                 <div className="p-12 text-center space-y-2">
                   <CalendarIcon className="h-7 w-7 mx-auto text-[#B99B69]" strokeWidth={1.25} />
@@ -519,16 +573,20 @@ export function CalendarExplorerPage({
                   </p>
                 </div>
               ) : (
-                agendaStories.map((st) => (
-                  <button
+                agendaStories.map((st, idx) => (
+                  <motion.button
                     key={st.id}
                     type="button"
+                    data-cursor="Baca"
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, delay: idx * 0.04 }}
                     onClick={() => {
                       setSelectedDate(st.story_date);
                       setActiveStory(st);
                       setPanelOpen(true);
                     }}
-                    className="w-full p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-left hover:bg-[var(--bg-surface)]/50 transition-colors cursor-pointer"
+                    className="group w-full p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-left hover:bg-[var(--bg-surface)]/50 transition-colors cursor-pointer"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2 font-mono-meta text-xs text-[var(--text-muted)]">
@@ -540,16 +598,20 @@ export function CalendarExplorerPage({
                           </>
                         )}
                       </div>
-                      <h3 className="font-editorial text-2xl font-medium">{st.title}</h3>
+                      <h3 className="font-editorial text-2xl font-medium group-hover:text-[#B99B69] transition-colors">
+                        {st.title}
+                      </h3>
                       {st.subtitle && <p className="text-sm text-[var(--text-secondary)]">{st.subtitle}</p>}
                     </div>
-                    <span className="text-xs font-medium text-[#B99B69] shrink-0">Baca Cerita →</span>
-                  </button>
+                    <span className="text-xs font-medium text-[#B99B69] shrink-0 transition-transform group-hover:translate-x-1">
+                      Baca Cerita →
+                    </span>
+                  </motion.button>
                 ))
               )}
-            </div>
+            </motion.div>
           )}
-        </>
+        </AnimatePresence>
       )}
 
       {/* Cinematic Story Sidepanel */}

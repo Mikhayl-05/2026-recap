@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,6 +12,9 @@ import {
 import type { GalleryItem, StoryBlock } from '../../types/archive';
 import { EditorialImage } from '../ui/EditorialImage';
 import { cn } from '../../lib/utils/cn';
+import { AnimatedCounter, BlurFadeReveal } from '../motion/TextChoreography';
+import { ChronicleDivider, ClipReveal, TiltSpotlightCard } from '../motion/InteractivePrimitives';
+import { useMotionSettings } from '../motion/MotionProvider';
 
 /**
  * Strips dangerous tags/attributes from rich text HTML before rendering.
@@ -32,7 +36,27 @@ interface StoryBlockRendererProps {
 }
 
 export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererProps) {
+  const { prefersReducedMotion } = useMotionSettings();
   const [lightbox, setLightbox] = useState<{ items: GalleryItem[]; index: number } | null>(null);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightbox(null);
+      if (e.key === 'ArrowLeft' && lightbox.items.length > 1) {
+        setLightbox((prev) =>
+          prev ? { ...prev, index: (prev.index - 1 + prev.items.length) % prev.items.length } : null
+        );
+      }
+      if (e.key === 'ArrowRight' && lightbox.items.length > 1) {
+        setLightbox((prev) =>
+          prev ? { ...prev, index: (prev.index + 1) % prev.items.length } : null
+        );
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightbox]);
 
   const appendToken = (url?: string) => {
     if (!url) return url;
@@ -47,13 +71,15 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
       {blocks
         .slice()
         .sort((a, b) => a.order_index - b.order_index)
-        .map((block) => {
+        .map((block, blockIdx) => {
+          const delay = Math.min(blockIdx * 0.04, 0.2);
+
           switch (block.block_type) {
             case 'heading': {
               const alignClass = block.config?.align === 'center' ? 'text-center' : 'text-left';
               const HeadingTag = block.content.level === 1 ? 'h2' : block.content.level === 3 ? 'h4' : 'h3';
               return (
-                <div key={block.id} className={cn('space-y-1.5 pt-2', alignClass)}>
+                <BlurFadeReveal key={block.id} delay={delay} className={cn('space-y-1.5 pt-2', alignClass)}>
                   {block.content.kicker && (
                     <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">
                       {block.content.kicker}
@@ -71,23 +97,24 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                   >
                     {block.content.text}
                   </HeadingTag>
-                </div>
+                </BlurFadeReveal>
               );
             }
 
             case 'rich_text': {
               const clean = sanitizeEditorialHtml(block.content.html);
               return (
-                <div
-                  key={block.id}
-                  className={cn(
-                    'editorial-prose text-[15px] md:text-base text-[var(--text-secondary)] leading-relaxed',
-                    block.config?.measure === 'wide' ? 'max-w-3xl' : 'max-w-prose',
-                    block.content.drop_cap &&
-                      '[&>p:first-of-type]:first-letter:font-editorial [&>p:first-of-type]:first-letter:text-5xl [&>p:first-of-type]:first-letter:font-semibold [&>p:first-of-type]:first-letter:float-left [&>p:first-of-type]:first-letter:mr-3 [&>p:first-of-type]:first-letter:leading-[0.9] [&>p:first-of-type]:first-letter:text-[#B99B69]'
-                  )}
-                  dangerouslySetInnerHTML={{ __html: clean }}
-                />
+                <BlurFadeReveal key={block.id} delay={delay}>
+                  <div
+                    className={cn(
+                      'editorial-prose text-[15px] md:text-base text-[var(--text-secondary)] leading-relaxed',
+                      block.config?.measure === 'wide' ? 'max-w-3xl' : 'max-w-prose',
+                      block.content.drop_cap &&
+                        '[&>p:first-of-type]:first-letter:font-editorial [&>p:first-of-type]:first-letter:text-5xl [&>p:first-of-type]:first-letter:font-semibold [&>p:first-of-type]:first-letter:float-left [&>p:first-of-type]:first-letter:mr-3 [&>p:first-of-type]:first-letter:leading-[0.9] [&>p:first-of-type]:first-letter:text-[#B99B69]'
+                    )}
+                    dangerouslySetInnerHTML={{ __html: clean }}
+                  />
+                </BlurFadeReveal>
               );
             }
 
@@ -101,27 +128,30 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
               const src = appendToken(block.content.url);
               return (
                 <figure key={block.id} className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      src &&
-                      setLightbox({
-                        items: [{ url: src, caption: block.content.caption, alt: block.content.alt }],
-                        index: 0,
-                      })
-                    }
-                    className="block w-full text-left cursor-zoom-in group"
-                    aria-label={block.content.alt || 'Perbesar gambar'}
-                  >
-                    <EditorialImage
-                      src={src}
-                      alt={block.content.alt || 'Gambar cerita'}
-                      title={block.content.caption}
-                      aspectClass={aspect}
-                      className="rounded-sm border border-[var(--border-hairline)]"
-                      imgClassName="transition-transform duration-500 group-hover:scale-[1.02]"
-                    />
-                  </button>
+                  <ClipReveal delay={delay}>
+                    <button
+                      type="button"
+                      data-cursor="Perbesar"
+                      onClick={() =>
+                        src &&
+                        setLightbox({
+                          items: [{ url: src, caption: block.content.caption, alt: block.content.alt }],
+                          index: 0,
+                        })
+                      }
+                      className="block w-full text-left cursor-zoom-in group"
+                      aria-label={block.content.alt || 'Perbesar gambar'}
+                    >
+                      <EditorialImage
+                        src={src}
+                        alt={block.content.alt || 'Gambar cerita'}
+                        title={block.content.caption}
+                        aspectClass={aspect}
+                        className="rounded-sm border border-[var(--border-hairline)]"
+                        imgClassName="transition-transform duration-500 group-hover:scale-[1.02]"
+                      />
+                    </button>
+                  </ClipReveal>
                   {block.content.caption && (
                     <figcaption className="font-editorial text-xs italic text-[var(--text-muted)]">
                       {block.content.caption}
@@ -141,129 +171,127 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                 url: appendToken(it.url) || '',
               }));
               return (
-                <figure key={block.id} className="space-y-2.5">
-                  <div className={cn('grid gap-3', cols)}>
-                    {items.map((item, idx) => (
-                      <button
-                        key={`${block.id}-img-${idx}`}
-                        type="button"
-                        onClick={() => setLightbox({ items, index: idx })}
-                        className="group text-left cursor-zoom-in space-y-1.5"
-                      >
-                        <EditorialImage
-                          src={item.url}
-                          alt={item.alt || item.caption || `Foto galeri ${idx + 1}`}
-                          title={item.caption}
-                          aspectClass="aspect-[4/3]"
-                          className="rounded-sm border border-[var(--border-hairline)]"
-                          imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
-                        {item.caption && (
-                          <span className="block text-xs text-[var(--text-muted)]">{item.caption}</span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                  {block.content.caption && (
-                    <figcaption className="font-editorial text-xs italic text-[var(--text-muted)]">
-                      {block.content.caption}
-                    </figcaption>
-                  )}
-                </figure>
+                <BlurFadeReveal key={block.id} delay={delay}>
+                  <figure className="space-y-2.5">
+                    <div className={cn('grid gap-3', cols)}>
+                      {items.map((item, idx) => (
+                        <button
+                          key={`${block.id}-img-${idx}`}
+                          type="button"
+                          data-cursor="Perbesar"
+                          onClick={() => setLightbox({ items, index: idx })}
+                          className="group text-left cursor-zoom-in space-y-1.5"
+                        >
+                          <EditorialImage
+                            src={item.url}
+                            alt={item.alt || item.caption || `Foto galeri ${idx + 1}`}
+                            title={item.caption}
+                            aspectClass="aspect-[4/3]"
+                            className="rounded-sm border border-[var(--border-hairline)]"
+                            imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                          {item.caption && (
+                            <span className="block text-xs text-[var(--text-muted)]">{item.caption}</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                    {block.content.caption && (
+                      <figcaption className="font-editorial text-xs italic text-[var(--text-muted)]">
+                        {block.content.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                </BlurFadeReveal>
               );
             }
 
             case 'video': {
               const src = appendToken(block.content.url);
               return (
-                <figure key={block.id} className="space-y-2">
-                  <div className="overflow-hidden rounded-sm border border-[var(--border-hairline)] bg-[#171916]">
-                    <video
-                      src={src}
-                      poster={appendToken(block.content.poster)}
-                      controls={block.config?.controls !== false}
-                      autoPlay={Boolean(block.config?.autoplay)}
-                      muted={Boolean(block.config?.autoplay)}
-                      playsInline
-                      className="w-full max-h-[460px] object-contain"
-                    />
-                  </div>
-                  {block.content.caption && (
-                    <figcaption className="font-editorial text-xs italic text-[var(--text-muted)]">
-                      {block.content.caption}
-                    </figcaption>
-                  )}
-                </figure>
+                <BlurFadeReveal key={block.id} delay={delay}>
+                  <figure className="space-y-2">
+                    <div className="overflow-hidden rounded-sm border border-[var(--border-hairline)] bg-[#171916]">
+                      <video
+                        src={src}
+                        poster={appendToken(block.content.poster)}
+                        controls={block.config?.controls !== false}
+                        autoPlay={Boolean(block.config?.autoplay)}
+                        muted={Boolean(block.config?.autoplay)}
+                        playsInline
+                        className="w-full max-h-[460px] object-contain"
+                      />
+                    </div>
+                    {block.content.caption && (
+                      <figcaption className="font-editorial text-xs italic text-[var(--text-muted)]">
+                        {block.content.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                </BlurFadeReveal>
               );
             }
 
             case 'quote': {
               return (
-                <blockquote
-                  key={block.id}
-                  className="py-6 px-4 md:px-8 border-t border-b border-[var(--border-hairline)] text-center space-y-3"
-                >
-                  <p className="font-editorial text-2xl md:text-3xl italic leading-snug text-[var(--text-primary)] text-balance">
-                    “{block.content.text}”
-                  </p>
-                  {block.content.attribution && (
-                    <footer className="font-mono-meta text-xs tracking-wider text-[#B99B69]">
-                      — {block.content.attribution}
-                    </footer>
-                  )}
-                </blockquote>
+                <BlurFadeReveal key={block.id} delay={delay}>
+                  <blockquote className="py-4 px-4 md:px-8 text-center space-y-4">
+                    <ChronicleDivider gold />
+                    <p className="font-editorial text-2xl md:text-3xl italic leading-snug text-[var(--text-primary)] text-balance">
+                      “{block.content.text}”
+                    </p>
+                    {block.content.attribution && (
+                      <footer className="font-mono-meta text-xs tracking-wider text-[#B99B69]">
+                        — {block.content.attribution}
+                      </footer>
+                    )}
+                    <ChronicleDivider gold />
+                  </blockquote>
+                </BlurFadeReveal>
               );
             }
 
             case 'timeline': {
               return (
-                <div
-                  key={block.id}
-                  className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5 md:p-6 rounded-sm space-y-4"
-                >
-                  {block.content.title && (
-                    <h4 className="font-editorial text-xl font-medium text-[var(--text-primary)]">
-                      {block.content.title}
-                    </h4>
-                  )}
-                  <ol className="space-y-4 divide-y divide-[var(--border-hairline)]">
-                    {block.content.items.map((item) => (
-                      <li key={item.id} className="pt-4 first:pt-0 grid grid-cols-[72px_1fr] gap-4 items-baseline">
-                        <span className="font-mono-meta text-xs text-[#B99B69] tabular-nums">{item.time}</span>
-                        <div className="space-y-1">
-                          <p className="text-sm font-semibold text-[var(--text-primary)]">{item.title}</p>
-                          {item.description && (
-                            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{item.description}</p>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
+                <BlurFadeReveal key={block.id} delay={delay}>
+                  <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5 md:p-6 rounded-sm space-y-4">
+                    {block.content.title && (
+                      <h4 className="font-editorial text-xl font-medium text-[var(--text-primary)]">
+                        {block.content.title}
+                      </h4>
+                    )}
+                    <ol className="space-y-4 divide-y divide-[var(--border-hairline)]">
+                      {block.content.items.map((item, idx) => (
+                        <motion.li
+                          key={item.id}
+                          initial={prefersReducedMotion ? false : { opacity: 0, x: -8 }}
+                          whileInView={{ opacity: 1, x: 0 }}
+                          viewport={{ once: true, margin: '-20px' }}
+                          transition={{ duration: 0.35, delay: idx * 0.06 }}
+                          className="pt-4 first:pt-0 grid grid-cols-[72px_1fr] gap-4 items-baseline"
+                        >
+                          <span className="font-mono-meta text-xs text-[#B99B69] tabular-nums">{item.time}</span>
+                          <div className="space-y-1">
+                            <p className="text-sm font-semibold text-[var(--text-primary)]">{item.title}</p>
+                            {item.description && (
+                              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{item.description}</p>
+                            )}
+                          </div>
+                        </motion.li>
+                      ))}
+                    </ol>
+                  </div>
+                </BlurFadeReveal>
               );
             }
 
             case 'divider': {
               return (
-                <div key={block.id} className="py-3 flex items-center gap-4">
-                  <div
-                    className={cn(
-                      'flex-1 h-px',
-                      block.config?.style === 'gold' ? 'bg-[#B99B69]/50' : 'bg-[var(--border-hairline)]'
-                    )}
-                  />
-                  {block.content.label && (
-                    <span className="font-mono-meta text-[11px] tracking-widest text-[var(--text-muted)]">
-                      {block.content.label}
-                    </span>
-                  )}
-                  <div
-                    className={cn(
-                      'flex-1 h-px',
-                      block.config?.style === 'gold' ? 'bg-[#B99B69]/50' : 'bg-[var(--border-hairline)]'
-                    )}
-                  />
-                </div>
+                <ChronicleDivider
+                  key={block.id}
+                  label={block.content.label}
+                  gold={block.config?.style === 'gold'}
+                />
               );
             }
 
@@ -274,13 +302,15 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                 charcoal: 'border-[#292B26] bg-[#171916] text-[#F4F0E7]',
               };
               return (
-                <div
-                  key={block.id}
-                  className={cn('border p-5 md:p-6 rounded-sm space-y-2', styleMap[block.content.accent_style || 'gold'])}
-                >
-                  <h4 className="font-editorial text-xl font-semibold">{block.content.title}</h4>
-                  <p className="text-sm opacity-90 leading-relaxed">{block.content.description}</p>
-                </div>
+                <BlurFadeReveal key={block.id} delay={delay}>
+                  <TiltSpotlightCard
+                    maxTilt={2}
+                    className={cn('border p-5 md:p-6 rounded-sm space-y-2', styleMap[block.content.accent_style || 'gold'])}
+                  >
+                    <h4 className="font-editorial text-xl font-semibold">{block.content.title}</h4>
+                    <p className="text-sm opacity-90 leading-relaxed">{block.content.description}</p>
+                  </TiltSpotlightCard>
+                </BlurFadeReveal>
               );
             }
 
@@ -292,114 +322,116 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                   ? 'grid-cols-2'
                   : 'grid-cols-1 sm:grid-cols-3';
               return (
-                <div key={block.id} className="space-y-3">
+                <BlurFadeReveal key={block.id} delay={delay} className="space-y-3">
                   {block.content.title && (
                     <p className="font-mono-meta text-xs tracking-wider text-[var(--text-muted)]">
                       {block.content.title}
                     </p>
                   )}
                   <div className={cn('grid gap-4 border-t border-b border-[var(--border-hairline)] py-5', cols)}>
-                    {block.content.items.map((stat) => (
-                      <div key={stat.id} className="space-y-1">
-                        <p className="font-editorial text-3xl font-medium tabular-nums text-[var(--text-primary)]">
-                          {stat.value}
-                          {stat.unit && (
-                            <span className="ml-1.5 font-sans text-xs font-normal text-[var(--text-muted)]">
-                              {stat.unit}
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-xs text-[var(--text-secondary)]">{stat.label}</p>
-                      </div>
-                    ))}
+                    {block.content.items.map((stat) => {
+                      const numericVal = /^\d+$/.test(String(stat.value).trim())
+                        ? Number(String(stat.value).trim())
+                        : null;
+                      return (
+                        <div key={stat.id} className="space-y-1">
+                          <p className="font-editorial text-3xl font-medium tabular-nums text-[var(--text-primary)]">
+                            {numericVal !== null ? <AnimatedCounter value={numericVal} /> : stat.value}
+                            {stat.unit && (
+                              <span className="ml-1.5 font-sans text-xs font-normal text-[var(--text-muted)]">
+                                {stat.unit}
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-xs text-[var(--text-secondary)]">{stat.label}</p>
+                        </div>
+                      );
+                    })}
                   </div>
-                </div>
+                </BlurFadeReveal>
               );
             }
 
             case 'audio': {
               return (
-                <div
-                  key={block.id}
-                  className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm space-y-2.5"
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <Music2 className="h-4 w-4 text-[#B99B69] shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium truncate text-[var(--text-primary)]">
-                          {block.content.title}
-                        </p>
-                        {block.content.artist && (
-                          <p className="text-xs text-[var(--text-muted)] truncate">{block.content.artist}</p>
-                        )}
+                <BlurFadeReveal key={block.id} delay={delay}>
+                  <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm space-y-2.5">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Music2 className="h-4 w-4 text-[#B99B69] shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate text-[var(--text-primary)]">
+                            {block.content.title}
+                          </p>
+                          {block.content.artist && (
+                            <p className="text-xs text-[var(--text-muted)] truncate">{block.content.artist}</p>
+                          )}
+                        </div>
                       </div>
+                      {block.content.duration && (
+                        <span className="font-mono-meta text-xs text-[var(--text-muted)] tabular-nums">
+                          {block.content.duration}
+                        </span>
+                      )}
                     </div>
-                    {block.content.duration && (
-                      <span className="font-mono-meta text-xs text-[var(--text-muted)] tabular-nums">
-                        {block.content.duration}
-                      </span>
-                    )}
+                    <audio controls src={appendToken(block.content.url)} className="w-full h-9" />
                   </div>
-                  <audio controls src={appendToken(block.content.url)} className="w-full h-9" />
-                </div>
+                </BlurFadeReveal>
               );
             }
 
             case 'location': {
               return (
-                <div
-                  key={block.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 border-t border-b border-[var(--border-hairline)] text-xs text-[var(--text-secondary)]"
-                >
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                    <MapPin className="h-3.5 w-3.5 text-[#B99B69]" />
-                    {block.content.place_name}
-                  </span>
-                  {block.content.region && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>{block.content.region}</span>
-                    </>
-                  )}
-                  {block.content.coordinates && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono-meta inline-flex items-center gap-1 text-[var(--text-muted)]">
-                        <Compass className="h-3 w-3" />
-                        {block.content.coordinates}
-                      </span>
-                    </>
-                  )}
-                  {block.content.note && <span className="w-full text-[var(--text-muted)] mt-1">{block.content.note}</span>}
-                </div>
+                <BlurFadeReveal key={block.id} delay={delay}>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 border-t border-b border-[var(--border-hairline)] text-xs text-[var(--text-secondary)]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+                      <MapPin className="h-3.5 w-3.5 text-[#B99B69]" />
+                      {block.content.place_name}
+                    </span>
+                    {block.content.region && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{block.content.region}</span>
+                      </>
+                    )}
+                    {block.content.coordinates && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono-meta inline-flex items-center gap-1 text-[var(--text-muted)]">
+                          <Compass className="h-3 w-3" />
+                          {block.content.coordinates}
+                        </span>
+                      </>
+                    )}
+                    {block.content.note && <span className="w-full text-[var(--text-muted)] mt-1">{block.content.note}</span>}
+                  </div>
+                </BlurFadeReveal>
               );
             }
 
             case 'mood': {
               return (
-                <div
-                  key={block.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-xs text-[var(--text-secondary)]"
-                >
-                  <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                    <SunMedium className="h-3.5 w-3.5 text-[#B99B69]" />
-                    Suasana: {block.content.mood}
-                  </span>
-                  {block.content.energy && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>Energi: {block.content.energy}</span>
-                    </>
-                  )}
-                  {block.content.weather && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>Cuaca: {block.content.weather}</span>
-                    </>
-                  )}
-                  {block.content.note && <span className="text-[var(--text-muted)]">— {block.content.note}</span>}
-                </div>
+                <BlurFadeReveal key={block.id} delay={delay}>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-xs text-[var(--text-secondary)]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+                      <SunMedium className="h-3.5 w-3.5 text-[#B99B69]" />
+                      Suasana: {block.content.mood}
+                    </span>
+                    {block.content.energy && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>Energi: {block.content.energy}</span>
+                      </>
+                    )}
+                    {block.content.weather && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>Cuaca: {block.content.weather}</span>
+                      </>
+                    )}
+                    {block.content.note && <span className="text-[var(--text-muted)]">— {block.content.note}</span>}
+                  </div>
+                </BlurFadeReveal>
               );
             }
 
@@ -413,69 +445,82 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
           }
         })}
 
-      {lightbox && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Penampil gambar penuh"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#171916]/95 p-4 md:p-8"
-          onClick={() => setLightbox(null)}
-        >
-          <button
-            type="button"
-            aria-label="Tutup lightbox"
+      <AnimatePresence>
+        {lightbox && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Penampil gambar penuh"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#171916]/95 p-4 md:p-8"
             onClick={() => setLightbox(null)}
-            className="absolute top-5 right-5 p-2.5 text-[#F4F0E7] hover:text-[#B99B69] cursor-pointer"
           >
-            <X className="h-6 w-6" />
-          </button>
+            <button
+              type="button"
+              aria-label="Tutup lightbox"
+              onClick={() => setLightbox(null)}
+              className="absolute top-5 right-5 p-2.5 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
+            >
+              <X className="h-6 w-6" />
+            </button>
 
-          {lightbox.items.length > 1 && (
-            <>
-              <button
-                type="button"
-                aria-label="Gambar sebelumnya"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLightbox((prev) =>
-                    prev ? { ...prev, index: (prev.index - 1 + prev.items.length) % prev.items.length } : null
-                  );
-                }}
-                className="absolute left-4 p-3 text-[#F4F0E7] hover:text-[#B99B69] cursor-pointer"
-              >
-                <ChevronLeft className="h-7 w-7" />
-              </button>
-              <button
-                type="button"
-                aria-label="Gambar berikutnya"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLightbox((prev) =>
-                    prev ? { ...prev, index: (prev.index + 1) % prev.items.length } : null
-                  );
-                }}
-                className="absolute right-4 p-3 text-[#F4F0E7] hover:text-[#B99B69] cursor-pointer"
-              >
-                <ChevronRight className="h-7 w-7" />
-              </button>
-            </>
-          )}
-
-          <div className="max-w-5xl max-h-[85vh] flex flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={lightbox.items[lightbox.index]?.url}
-              alt={lightbox.items[lightbox.index]?.alt || 'Foto arsip'}
-              referrerPolicy="no-referrer"
-              className="max-h-[75vh] w-auto object-contain rounded-sm"
-            />
-            {lightbox.items[lightbox.index]?.caption && (
-              <p className="font-editorial text-base italic text-[#E7DFD0] text-center">
-                {lightbox.items[lightbox.index]?.caption}
-              </p>
+            {lightbox.items.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Gambar sebelumnya"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightbox((prev) =>
+                      prev ? { ...prev, index: (prev.index - 1 + prev.items.length) % prev.items.length } : null
+                    );
+                  }}
+                  className="absolute left-4 p-3 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="h-7 w-7" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Gambar berikutnya"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightbox((prev) =>
+                      prev ? { ...prev, index: (prev.index + 1) % prev.items.length } : null
+                    );
+                  }}
+                  className="absolute right-4 p-3 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="h-7 w-7" />
+                </button>
+              </>
             )}
-          </div>
-        </div>
-      )}
+
+            <motion.div
+              key={lightbox.items[lightbox.index]?.url}
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-5xl max-h-[85vh] flex flex-col items-center gap-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={lightbox.items[lightbox.index]?.url}
+                alt={lightbox.items[lightbox.index]?.alt || 'Foto arsip'}
+                referrerPolicy="no-referrer"
+                className="max-h-[75vh] w-auto object-contain rounded-sm"
+              />
+              {lightbox.items[lightbox.index]?.caption && (
+                <p className="font-editorial text-base italic text-[#E7DFD0] text-center">
+                  {lightbox.items[lightbox.index]?.caption}
+                </p>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

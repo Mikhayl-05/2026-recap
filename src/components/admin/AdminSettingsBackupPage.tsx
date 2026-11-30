@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Download, RotateCcw, Save, ShieldCheck } from 'lucide-react';
 import { useArchiveSession } from '../../hooks/useArchiveSession';
 import type { BackupManifest, SiteSettings, ThemePreference, Visibility } from '../../types/archive';
@@ -235,7 +236,18 @@ export function AdminSettingsBackupPage() {
             />
           </div>
 
-          {feedback && <p className="text-xs text-[#B99B69] font-medium">{feedback}</p>}
+          <AnimatePresence>
+            {feedback && (
+              <motion.p
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="text-xs text-[#B99B69] font-medium"
+              >
+                {feedback}
+              </motion.p>
+            )}
+          </AnimatePresence>
 
           <Button type="submit" variant="gold">
             <Save className="h-4 w-4" />
@@ -277,30 +289,37 @@ export function AdminSettingsBackupPage() {
             <input type="file" accept=".zip,application/zip" onChange={handlePreviewRestore} className="hidden" />
           </label>
 
-          {restorePreview && (
-            <div className="border border-[#B99B69] bg-[#B99B69]/10 p-4 rounded-sm space-y-3 text-xs">
-              <div className="flex items-center gap-1.5 font-semibold text-[#B99B69]">
-                <ShieldCheck className="h-4 w-4" />
-                <span>Checksum Terverifikasi ({restorePreview.verified_files} file)</span>
-              </div>
-              <ul className="space-y-1 font-mono-meta text-[11px]">
-                <li>Cerita: {restorePreview.manifest.record_counts.stories}</li>
-                <li>Entri Kalender: {restorePreview.manifest.record_counts.calendar_entries}</li>
-                <li>Refleksi Bulanan: {restorePreview.manifest.record_counts.monthly_reflections}</li>
-                <li>Media: {restorePreview.manifest.record_counts.media_assets}</li>
-                <li>Dibuat: {new Date(restorePreview.manifest.created_at).toLocaleString('id-ID')}</li>
-              </ul>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onClick={handleConfirmRestore}
-                disabled={restoreBusy}
+          <AnimatePresence>
+            {restorePreview && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="border border-[#B99B69] bg-[#B99B69]/10 p-4 rounded-sm space-y-3 text-xs"
               >
-                Konfirmasi Pulihkan &amp; Timpa Konten Arsip
-              </Button>
-            </div>
-          )}
+                <div className="flex items-center gap-1.5 font-semibold text-[#B99B69]">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Checksum Terverifikasi ({restorePreview.verified_files} file)</span>
+                </div>
+                <ul className="space-y-1 font-mono-meta text-[11px]">
+                  <li>Cerita: {restorePreview.manifest.record_counts.stories}</li>
+                  <li>Entri Kalender: {restorePreview.manifest.record_counts.calendar_entries}</li>
+                  <li>Refleksi Bulanan: {restorePreview.manifest.record_counts.monthly_reflections}</li>
+                  <li>Media: {restorePreview.manifest.record_counts.media_assets}</li>
+                  <li>Dibuat: {new Date(restorePreview.manifest.created_at).toLocaleString('id-ID')}</li>
+                </ul>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleConfirmRestore}
+                  disabled={restoreBusy}
+                >
+                  Konfirmasi Pulihkan &amp; Timpa Konten Arsip
+                </Button>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {restoreResult && <p className="text-xs text-[#B99B69] font-medium">{restoreResult}</p>}
         </Card>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Archive,
   ArrowLeft,
@@ -409,8 +410,16 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
         </div>
       </div>
 
-      {activeTab === 'edit' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <AnimatePresence mode="wait">
+        {activeTab === 'edit' ? (
+          <motion.div
+            key="editor-edit-tab"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.2 }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8"
+          >
           {/* Main Story Flow: 1. Basic Info, 2. Template, 3. Block Builder */}
           <div className="lg:col-span-8 space-y-6">
             <Card className="p-6 space-y-4">
@@ -757,10 +766,17 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
               </div>
             </Card>
           </div>
-        </div>
+        </motion.div>
       ) : (
         /* 6. Live Preview (Desktop / Mobile) */
-        <div className="space-y-4">
+        <motion.div
+          key="editor-preview-tab"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.2 }}
+          className="space-y-4"
+        >
           <div className="flex items-center justify-center gap-2">
             <Button
               variant={previewDevice === 'desktop' ? 'gold' : 'outline'}
@@ -813,8 +829,9 @@ export function HybridStoryEditorPage({ storyId, onNavigate }: HybridStoryEditor
               </p>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

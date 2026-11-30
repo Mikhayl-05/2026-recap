@@ -16,6 +16,13 @@ import { AdminCalendarManagerPage } from './components/admin/AdminCalendarManage
 import { AdminReflectionsEditorPage } from './components/admin/AdminReflectionsEditorPage';
 import { AdminMediaLibraryPage } from './components/admin/AdminMediaLibraryPage';
 import { AdminSettingsBackupPage } from './components/admin/AdminSettingsBackupPage';
+import {
+  MotionProvider,
+  ScrollProgressHairline,
+  useMotionSettings,
+} from './components/motion/MotionProvider';
+import { EditorialCursor } from './components/motion/EditorialCursor';
+import { PageTransitionShell } from './components/motion/PageTransitionShell';
 
 class AppErrorBoundary extends Component<
   { children: React.ReactNode },
@@ -52,6 +59,7 @@ class AppErrorBoundary extends Component<
 
 function RouterShell() {
   const { applyRouteDefaultTheme } = useArchiveSession();
+  const { scrollToTop } = useMotionSettings();
   const [urlState, setUrlState] = useState(() => ({
     pathname: window.location.pathname,
     search: window.location.search,
@@ -77,12 +85,15 @@ function RouterShell() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const navigate = useCallback((target: string) => {
-    window.history.pushState({}, '', target);
-    const parsed = new URL(target, window.location.origin);
-    setUrlState({ pathname: parsed.pathname, search: parsed.search });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const navigate = useCallback(
+    (target: string) => {
+      window.history.pushState({}, '', target);
+      const parsed = new URL(target, window.location.origin);
+      setUrlState({ pathname: parsed.pathname, search: parsed.search });
+      scrollToTop();
+    },
+    [scrollToTop]
+  );
 
   const { pathname, search } = urlState;
   const params = new URLSearchParams(search);
@@ -113,7 +124,14 @@ function RouterShell() {
   // Route: /s/[token] (standalone isolated share link view, no public header)
   if (pathname.startsWith('/s/')) {
     const token = decodeURIComponent(pathname.slice('/s/'.length));
-    return <ShareStoryPage token={token} onNavigate={navigate} />;
+    return (
+      <>
+        <ScrollProgressHairline />
+        <PageTransitionShell routeKey={pathname}>
+          <ShareStoryPage token={token} onNavigate={navigate} />
+        </PageTransitionShell>
+      </>
+    );
   }
 
   // Render public & admin routes inside editorial layout
@@ -168,10 +186,19 @@ function RouterShell() {
     pageContent = <YearOverviewPage onNavigate={navigate} />;
   }
 
+  const transitionKey = pathname.startsWith('/admin')
+    ? pathname
+    : pathname.startsWith('/reflections/')
+    ? pathname
+    : pathname;
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <ScrollProgressHairline />
       <SiteHeader currentPath={pathname} onNavigate={navigate} />
-      <main className="flex-1">{pageContent}</main>
+      <main className="flex-1">
+        <PageTransitionShell routeKey={transitionKey}>{pageContent}</PageTransitionShell>
+      </main>
       <SiteFooter onNavigate={navigate} />
     </div>
   );
@@ -180,9 +207,12 @@ function RouterShell() {
 export default function App() {
   return (
     <AppErrorBoundary>
-      <ArchiveProvider>
-        <RouterShell />
-      </ArchiveProvider>
+      <MotionProvider>
+        <ArchiveProvider>
+          <EditorialCursor />
+          <RouterShell />
+        </ArchiveProvider>
+      </MotionProvider>
     </AppErrorBoundary>
   );
 }

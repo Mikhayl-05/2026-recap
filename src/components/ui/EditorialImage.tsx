@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ImageIcon } from 'lucide-react';
 import { cn } from '../../lib/utils/cn';
 
@@ -20,6 +20,17 @@ export function EditorialImage({
   aspectClass,
 }: EditorialImageProps) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    setFailed(false);
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [src]);
 
   if (!src || failed) {
     return (
@@ -41,12 +52,19 @@ export function EditorialImage({
   return (
     <div className={cn('relative overflow-hidden bg-[#292B26]', aspectClass, className)}>
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
         referrerPolicy="no-referrer"
-        loading="lazy"
+        loading="eager"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className={cn('h-full w-full object-cover', imgClassName)}
+        className={cn(
+          'h-full w-full object-cover transition-[opacity,transform] duration-700 ease-out',
+          loaded ? 'opacity-100' : 'opacity-0',
+          imgClassName
+        )}
       />
     </div>
   );

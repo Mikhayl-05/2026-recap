@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Archive,
   BookOpen,
@@ -13,6 +14,8 @@ import { useArchiveSession } from '../../hooks/useArchiveSession';
 import type { ActivityLog, Story } from '../../types/archive';
 import { formatIndonesianDate } from '../../lib/calendar/calendar2026';
 import { Button, Card, Select } from '../ui/primitives';
+import { AnimatedCounter, BlurFadeReveal } from '../motion/TextChoreography';
+import { useMotionSettings } from '../motion/MotionProvider';
 
 interface DashboardStats {
   total_stories: number;
@@ -31,6 +34,7 @@ interface AdminDashboardPageProps {
 
 export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
   const { apiFetch } = useArchiveSession();
+  const { prefersReducedMotion } = useMotionSettings();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [stories, setStories] = useState<Story[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -84,81 +88,79 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
   }
 
   const statItems = [
-    { label: 'Total Cerita', value: stats.total_stories },
-    { label: 'Dipublikasikan', value: stats.published_stories },
-    { label: 'Draf', value: stats.draft_stories },
-    { label: 'Diarsipkan', value: stats.archived_stories },
-    { label: 'Tanggal Terisi', value: stats.covered_dates },
-    { label: 'Refleksi Bulanan', value: `${stats.monthly_reflections}/12` },
-    { label: 'Total Media', value: stats.total_media },
+    { label: 'Total Cerita', num: stats.total_stories, suffix: '' },
+    { label: 'Dipublikasikan', num: stats.published_stories, suffix: '' },
+    { label: 'Draf', num: stats.draft_stories, suffix: '' },
+    { label: 'Diarsipkan', num: stats.archived_stories, suffix: '' },
+    { label: 'Tanggal Terisi', num: stats.covered_dates, suffix: '' },
+    { label: 'Refleksi Bulanan', num: stats.monthly_reflections, suffix: '/12' },
+    { label: 'Total Media', num: stats.total_media, suffix: '' },
+  ];
+
+  const quickActions = [
+    { label: 'Buat Cerita', path: '/admin/stories/new', icon: FilePlus2 },
+    { label: 'Tambah Kalender Entry', path: '/admin/calendar', icon: CalendarPlus },
+    { label: 'Tulis Refleksi Bulanan', path: '/admin/reflections', icon: BookOpen },
+    { label: 'Edit Refleksi Tahunan', path: '/admin/reflections?tab=yearly', icon: Sparkles },
+    { label: 'Unggah Media', path: '/admin/media', icon: ImagePlus },
   ];
 
   return (
     <div className="space-y-8">
       {/* Header & Quick Actions */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
-        <div className="space-y-1">
-          <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">IKHTISAR ARSIP 2026</p>
-          <h1 className="font-editorial text-3xl md:text-4xl font-medium">Dasbor Studio Kreator</h1>
+      <BlurFadeReveal immediate>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
+          <div className="space-y-1">
+            <p className="font-mono-meta text-xs tracking-widest text-[#B99B69]">IKHTISAR ARSIP 2026</p>
+            <h1 className="font-editorial text-3xl md:text-4xl font-medium">Dasbor Studio Kreator</h1>
+          </div>
+          <Button variant="gold" onClick={() => onNavigate('/admin/stories/new')}>
+            <FilePlus2 className="h-4 w-4" />
+            <span>Buat Cerita Baru</span>
+          </Button>
         </div>
-        <Button variant="gold" onClick={() => onNavigate('/admin/stories/new')}>
-          <FilePlus2 className="h-4 w-4" />
-          <span>Buat Cerita Baru</span>
-        </Button>
-      </div>
+      </BlurFadeReveal>
 
       {/* Real Database Statistics Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        {statItems.map((item) => (
-          <Card key={item.label} className="p-4 space-y-1">
-            <p className="font-editorial text-2xl md:text-3xl font-medium tabular-nums">{item.value}</p>
-            <p className="text-[11px] text-[var(--text-muted)]">{item.label}</p>
-          </Card>
+        {statItems.map((item, idx) => (
+          <motion.div
+            key={item.label}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: idx * 0.04 }}
+          >
+            <Card className="p-4 space-y-1 hover:border-[#B99B69]/40 transition-colors">
+              <p className="font-editorial text-2xl md:text-3xl font-medium tabular-nums">
+                <AnimatedCounter value={item.num} suffix={item.suffix} durationMs={750} />
+              </p>
+              <p className="text-[11px] text-[var(--text-muted)]">{item.label}</p>
+            </Card>
+          </motion.div>
         ))}
       </div>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <button
-          type="button"
-          onClick={() => onNavigate('/admin/stories/new')}
-          className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm hover:border-[#B99B69] text-left space-y-1.5 transition-colors cursor-pointer"
-        >
-          <FilePlus2 className="h-4 w-4 text-[#B99B69]" />
-          <p className="text-xs font-semibold">Buat Cerita</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('/admin/calendar')}
-          className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm hover:border-[#B99B69] text-left space-y-1.5 transition-colors cursor-pointer"
-        >
-          <CalendarPlus className="h-4 w-4 text-[#B99B69]" />
-          <p className="text-xs font-semibold">Tambah Kalender Entry</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('/admin/reflections')}
-          className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm hover:border-[#B99B69] text-left space-y-1.5 transition-colors cursor-pointer"
-        >
-          <BookOpen className="h-4 w-4 text-[#B99B69]" />
-          <p className="text-xs font-semibold">Tulis Refleksi Bulanan</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('/admin/reflections?tab=yearly')}
-          className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm hover:border-[#B99B69] text-left space-y-1.5 transition-colors cursor-pointer"
-        >
-          <Sparkles className="h-4 w-4 text-[#B99B69]" />
-          <p className="text-xs font-semibold">Edit Refleksi Tahunan</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('/admin/media')}
-          className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm hover:border-[#B99B69] text-left space-y-1.5 transition-colors cursor-pointer"
-        >
-          <ImagePlus className="h-4 w-4 text-[#B99B69]" />
-          <p className="text-xs font-semibold">Unggah Media</p>
-        </button>
+        {quickActions.map((act, idx) => {
+          const Icon = act.icon;
+          return (
+            <motion.button
+              key={act.path}
+              type="button"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+              transition={{ duration: 0.25, delay: 0.1 + idx * 0.04 }}
+              onClick={() => onNavigate(act.path)}
+              className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4 rounded-sm hover:border-[#B99B69] text-left space-y-1.5 transition-colors cursor-pointer"
+            >
+              <Icon className="h-4 w-4 text-[#B99B69]" />
+              <p className="text-xs font-semibold">{act.label}</p>
+            </motion.button>
+          );
+        })}
       </div>
 
       {/* Stories List + Recent Activity */}
@@ -180,55 +182,68 @@ export function AdminDashboardPage({ onNavigate }: AdminDashboardPageProps) {
           </div>
 
           <Card className="divide-y divide-[var(--border-hairline)]">
-            {filteredStories.length === 0 ? (
-              <div className="p-10 text-center space-y-2">
-                <Archive className="h-6 w-6 mx-auto text-[#B99B69]" />
-                <p className="font-editorial text-xl">Belum ada cerita pada filter ini</p>
-              </div>
-            ) : (
-              filteredStories.map((st) => (
-                <div
-                  key={st.id}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            <AnimatePresence mode="popLayout">
+              {filteredStories.length === 0 ? (
+                <motion.div
+                  key="empty"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="p-10 text-center space-y-2"
                 >
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 font-mono-meta text-[11px] text-[var(--text-muted)]">
-                      <span>{formatIndonesianDate(st.story_date)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{st.status}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-[#B99B69]">{st.visibility}</span>
-                      {st.is_demo && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>DEMO</span>
-                        </>
-                      )}
+                  <Archive className="h-6 w-6 mx-auto text-[#B99B69]" />
+                  <p className="font-editorial text-xl">Belum ada cerita pada filter ini</p>
+                </motion.div>
+              ) : (
+                filteredStories.map((st) => (
+                  <motion.div
+                    layout={!prefersReducedMotion}
+                    key={st.id}
+                    initial={prefersReducedMotion ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[var(--bg-surface)]/30 transition-colors"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 font-mono-meta text-[11px] text-[var(--text-muted)]">
+                        <span>{formatIndonesianDate(st.story_date)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{st.status}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[#B99B69]">{st.visibility}</span>
+                        {st.is_demo && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>DEMO</span>
+                          </>
+                        )}
+                      </div>
+                      <p className="font-editorial text-xl font-medium truncate">{st.title}</p>
                     </div>
-                    <p className="font-editorial text-xl font-medium truncate">{st.title}</p>
-                  </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onNavigate(`/admin/stories/${st.id}`)}
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                      <span>Edit</span>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Hapus cerita ${st.title}`}
-                      onClick={() => handleDeleteStory(st)}
-                    >
-                      <Trash2 className="h-4 w-4 text-[#8B2E2E]" />
-                    </Button>
-                  </div>
-                </div>
-              ))
-            )}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onNavigate(`/admin/stories/${st.id}`)}
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        <span>Edit</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Hapus cerita ${st.title}`}
+                        onClick={() => handleDeleteStory(st)}
+                      >
+                        <Trash2 className="h-4 w-4 text-[#8B2E2E]" />
+                      </Button>
+                    </div>
+                  </motion.div>
+                ))
+              )}
+            </AnimatePresence>
           </Card>
         </div>
 

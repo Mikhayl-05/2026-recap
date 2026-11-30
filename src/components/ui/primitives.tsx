@@ -7,7 +7,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../lib/utils/cn';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99B69] disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 text-sm font-medium transition-all duration-200 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99B69] disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
   {
     variants: {
       variant: {
@@ -49,7 +49,7 @@ export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
     <div
       ref={ref}
       className={cn(
-        'border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-sm',
+        'border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-[var(--text-primary)] rounded-sm transition-colors duration-200',
         className
       )}
       {...props}
@@ -168,10 +168,10 @@ export function DialogContent({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { title?: string }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#171916]/75 backdrop-blur-xs" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#171916]/75 backdrop-blur-xs transition-opacity duration-200" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] p-6 shadow-2xl rounded-sm max-h-[90vh] overflow-y-auto focus:outline-none',
+          'dialog-panel-motion fixed left-1/2 top-1/2 z-50 w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-primary)] p-6 shadow-2xl rounded-sm max-h-[90vh] overflow-y-auto focus:outline-none',
           className
         )}
         {...props}

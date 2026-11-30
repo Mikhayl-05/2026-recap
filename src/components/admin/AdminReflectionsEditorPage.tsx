@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowDown, ArrowUp, Save } from 'lucide-react';
 import { useArchiveSession } from '../../hooks/useArchiveSession';
 import type {
@@ -190,11 +191,18 @@ export function AdminReflectionsEditorPage({ initialTab = 'monthly' }: { initial
         <h1 className="font-editorial text-3xl md:text-4xl font-medium">Refleksi Bulanan &amp; Tahunan</h1>
       </div>
 
-      {feedback && (
-        <div className="border border-[#B99B69] bg-[#B99B69]/10 px-4 py-3 text-xs font-medium rounded-sm">
-          {feedback}
-        </div>
-      )}
+      <AnimatePresence>
+        {feedback && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            className="border border-[#B99B69] bg-[#B99B69]/10 px-4 py-3 text-xs font-medium rounded-sm"
+          >
+            {feedback}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as 'monthly' | 'yearly')}>
         <TabsList>

@@ -5,6 +5,8 @@ import { formatIndonesianDate } from '../../lib/calendar/calendar2026';
 import { EditorialImage } from '../ui/EditorialImage';
 import { StoryBlockRenderer } from '../stories/StoryBlockRenderer';
 import { Button } from '../ui/primitives';
+import { BlurFadeReveal, SplitTextReveal } from '../motion/TextChoreography';
+import { ClipReveal } from '../motion/InteractivePrimitives';
 
 interface ShareStoryPageProps {
   token: string;
@@ -53,16 +55,18 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
   if (error || !story) {
     return (
       <main className="dark min-h-screen bg-[#171916] text-[#F4F0E7] flex items-center justify-center p-6">
-        <div className="max-w-md border border-[#F4F0E7]/15 bg-[#292B26]/50 p-8 rounded-sm text-center space-y-5">
-          <ShieldAlert className="h-9 w-9 mx-auto text-[#B99B69]" strokeWidth={1.25} />
-          <h1 className="font-editorial text-3xl font-medium">Akses Tautan Tidak Tersedia</h1>
-          <p className="text-sm text-[#A6A49B] leading-relaxed">
-            {error || 'Tautan privat ini mungkin sudah dicabut oleh pemilik arsip atau masa berlakunya telah berakhir.'}
-          </p>
-          <Button variant="gold" onClick={() => onNavigate('/')}>
-            Kembali ke Beranda Arsip
-          </Button>
-        </div>
+        <BlurFadeReveal immediate>
+          <div className="max-w-md border border-[#F4F0E7]/15 bg-[#292B26]/50 p-8 rounded-sm text-center space-y-5">
+            <ShieldAlert className="h-9 w-9 mx-auto text-[#B99B69]" strokeWidth={1.25} />
+            <h1 className="font-editorial text-3xl font-medium">Akses Tautan Tidak Tersedia</h1>
+            <p className="text-sm text-[#A6A49B] leading-relaxed">
+              {error || 'Tautan privat ini mungkin sudah dicabut oleh pemilik arsip atau masa berlakunya telah berakhir.'}
+            </p>
+            <Button variant="gold" onClick={() => onNavigate('/')}>
+              Kembali ke Beranda Arsip
+            </Button>
+          </div>
+        </BlurFadeReveal>
       </main>
     );
   }
@@ -71,44 +75,55 @@ export function ShareStoryPage({ token, onNavigate }: ShareStoryPageProps) {
     <main className="dark min-h-screen bg-[#171916] text-[#F4F0E7] py-12 px-6">
       <article className="mx-auto max-w-3xl space-y-10">
         <header className="space-y-4 border-b border-[#F4F0E7]/12 pb-8">
-          <div className="flex flex-wrap items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
-            <Lock className="h-3.5 w-3.5" />
-            <span>TAUTAN PRIVAT TERLINDUNGI</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-[#A6A49B]">{formatIndonesianDate(story.story_date)}</span>
-            {story.category_name && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{story.category_name}</span>
-              </>
-            )}
-          </div>
-          <h1 className="font-editorial text-4xl md:text-6xl font-medium leading-tight text-balance">
-            {story.title}
-          </h1>
-          {story.subtitle && <p className="text-base text-[#A6A49B] leading-relaxed">{story.subtitle}</p>}
+          <BlurFadeReveal immediate>
+            <div className="flex flex-wrap items-center gap-2 font-mono-meta text-xs text-[#B99B69]">
+              <Lock className="h-3.5 w-3.5" />
+              <span>TAUTAN PRIVAT TERLINDUNGI</span>
+              <span aria-hidden="true">·</span>
+              <span className="text-[#A6A49B]">{formatIndonesianDate(story.story_date)}</span>
+              {story.category_name && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{story.category_name}</span>
+                </>
+              )}
+            </div>
+          </BlurFadeReveal>
+          <SplitTextReveal
+            as="h1"
+            text={story.title}
+            immediate
+            delay={0.08}
+            className="font-editorial text-4xl md:text-6xl font-medium leading-tight text-balance"
+          />
+          {story.subtitle && (
+            <BlurFadeReveal immediate delay={0.2}>
+              <p className="text-base text-[#A6A49B] leading-relaxed">{story.subtitle}</p>
+            </BlurFadeReveal>
+          )}
         </header>
 
         {story.cover_image_url && (
-          <EditorialImage
-            src={
-              story.cover_image_url.startsWith('/api/media/serve/')
-                ? `${story.cover_image_url}?token=${encodeURIComponent(token)}`
-                : story.cover_image_url
-            }
-            alt={story.title}
-            title={story.title}
-            aspectClass="aspect-[16/9]"
-            className="rounded-sm border border-[#F4F0E7]/12"
-          />
+          <ClipReveal immediate delay={0.14} className="rounded-sm border border-[#F4F0E7]/12">
+            <EditorialImage
+              src={
+                story.cover_image_url.startsWith('/api/media/serve/')
+                  ? `${story.cover_image_url}?token=${encodeURIComponent(token)}`
+                  : story.cover_image_url
+              }
+              alt={story.title}
+              title={story.title}
+              aspectClass="aspect-[16/9]"
+            />
+          </ClipReveal>
         )}
 
         <StoryBlockRenderer blocks={story.blocks} shareToken={token} />
 
         {story.closing_note && (
-          <div className="pt-8 border-t border-[#F4F0E7]/12">
+          <BlurFadeReveal className="pt-8 border-t border-[#F4F0E7]/12">
             <p className="font-editorial text-xl italic text-[#E7DFD0]">{story.closing_note}</p>
-          </div>
+          </BlurFadeReveal>
         )}
       </article>
     </main>

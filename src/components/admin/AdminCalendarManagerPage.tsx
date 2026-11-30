@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CalendarPlus, Trash2 } from 'lucide-react';
 import { useArchiveSession } from '../../hooks/useArchiveSession';
 import type { CalendarEntry, CalendarEntryType, StoryCategory, Visibility } from '../../types/archive';
@@ -207,7 +208,18 @@ export function AdminCalendarManagerPage() {
               <input id="ce-color" type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-12" />
             </div>
 
-            {feedback && <p className="text-xs text-[#B99B69] font-medium">{feedback}</p>}
+            <AnimatePresence>
+              {feedback && (
+                <motion.p
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="text-xs text-[#B99B69] font-medium"
+                >
+                  {feedback}
+                </motion.p>
+              )}
+            </AnimatePresence>
 
             <div className="flex items-center gap-2 pt-2">
               <Button type="submit" variant="gold" className="flex-1">
@@ -229,7 +241,7 @@ export function AdminCalendarManagerPage() {
           ) : (
             <Card className="divide-y divide-[var(--border-hairline)]">
               {entries.map((entry) => (
-                <div key={entry.id} className="p-4 flex items-center justify-between gap-4">
+                <div key={entry.id} className="p-4 flex items-center justify-between gap-4 hover:bg-[var(--bg-surface)]/30 transition-colors">
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 font-mono-meta text-[11px] text-[var(--text-muted)]">
                       <span

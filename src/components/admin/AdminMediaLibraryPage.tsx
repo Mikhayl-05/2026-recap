@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Image as ImageIcon, Search, Trash2, Upload } from 'lucide-react';
 import { useArchiveSession } from '../../hooks/useArchiveSession';
 import type { MediaAsset } from '../../types/archive';
 import { Button, Card, Dialog, DialogContent, Input, Select } from '../ui/primitives';
+import { useMotionSettings } from '../motion/MotionProvider';
 
 export function AdminMediaLibraryPage() {
   const { apiFetch } = useArchiveSession();
+  const { prefersReducedMotion } = useMotionSettings();
   const [media, setMedia] = useState<MediaAsset[]>([]);
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | 'image' | 'video'>('all');
@@ -119,11 +122,18 @@ export function AdminMediaLibraryPage() {
         </label>
       </div>
 
-      {feedback && (
-        <div className="border border-[#B99B69] bg-[#B99B69]/10 px-4 py-3 text-xs font-medium rounded-sm">
-          {feedback}
-        </div>
-      )}
+      <AnimatePresence>
+        {feedback && (
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            className="border border-[#B99B69] bg-[#B99B69]/10 px-4 py-3 text-xs font-medium rounded-sm"
+          >
+            {feedback}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -157,39 +167,48 @@ export function AdminMediaLibraryPage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filtered.map((asset) => (
-            <Card key={asset.id} className="overflow-hidden flex flex-col justify-between">
-              <button type="button" onClick={() => openEdit(asset)} className="text-left cursor-pointer">
-                {asset.media_kind === 'image' ? (
-                  <img
-                    src={asset.url}
-                    alt={asset.alt_text || asset.original_name}
-                    className="w-full h-44 object-cover bg-[#171916]"
-                  />
-                ) : (
-                  <video src={asset.url} className="w-full h-44 object-cover bg-[#171916]" controls />
-                )}
-                <div className="p-4 space-y-1">
-                  <p className="text-sm font-semibold truncate">{asset.original_name}</p>
-                  <p className="font-mono-meta text-[11px] text-[var(--text-muted)] tabular-nums">
-                    {asset.mime_type} · {formatSize(asset.size_bytes)} · dipakai {asset.reference_count ?? 0}x
-                  </p>
+          {filtered.map((asset, idx) => (
+            <motion.div
+              key={asset.id}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: Math.min(idx * 0.04, 0.24) }}
+            >
+              <Card className="group h-full overflow-hidden flex flex-col justify-between hover:border-[#B99B69]/55 transition-colors">
+                <button type="button" onClick={() => openEdit(asset)} className="text-left cursor-pointer">
+                  <div className="overflow-hidden bg-[#171916]">
+                    {asset.media_kind === 'image' ? (
+                      <img
+                        src={asset.url}
+                        alt={asset.alt_text || asset.original_name}
+                        className="w-full h-44 object-cover bg-[#171916] transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <video src={asset.url} className="w-full h-44 object-cover bg-[#171916]" controls />
+                    )}
+                  </div>
+                  <div className="p-4 space-y-1">
+                    <p className="text-sm font-semibold truncate">{asset.original_name}</p>
+                    <p className="font-mono-meta text-[11px] text-[var(--text-muted)] tabular-nums">
+                      {asset.mime_type} · {formatSize(asset.size_bytes)} · dipakai {asset.reference_count ?? 0}x
+                    </p>
+                  </div>
+                </button>
+                <div className="px-4 py-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between">
+                  <Button variant="ghost" size="sm" onClick={() => openEdit(asset)}>
+                    Edit Metadata
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Hapus ${asset.original_name}`}
+                    onClick={() => handleDelete(asset, false)}
+                  >
+                    <Trash2 className="h-4 w-4 text-[#8B2E2E]" />
+                  </Button>
                 </div>
-              </button>
-              <div className="px-4 py-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between">
-                <Button variant="ghost" size="sm" onClick={() => openEdit(asset)}>
-                  Edit Metadata
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Hapus ${asset.original_name}`}
-                  onClick={() => handleDelete(asset, false)}
-                >
-                  <Trash2 className="h-4 w-4 text-[#8B2E2E]" />
-                </Button>
-              </div>
-            </Card>
+              </Card>
+            </motion.div>
           ))}
         </div>
       )}
