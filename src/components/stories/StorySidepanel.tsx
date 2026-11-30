@@ -243,12 +243,17 @@ function StorySidepanelDialog({
                         )}
                       </div>
 
-                      <SplitTextReveal
-                        as="h2"
-                        text={activeStory.title}
-                        immediate
-                        className="font-editorial text-3xl md:text-4xl font-medium leading-tight text-balance"
-                      />
+                      <motion.div
+                        layoutId={!prefersReducedMotion ? `cal-story-title-${activeStory.id}` : undefined}
+                        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <SplitTextReveal
+                          as="h2"
+                          text={activeStory.title}
+                          immediate
+                          className="font-editorial text-3xl md:text-4xl font-medium leading-tight text-balance"
+                        />
+                      </motion.div>
 
                       {activeStory.subtitle && (
                         <p className="text-base text-[var(--text-secondary)] leading-relaxed">
@@ -258,15 +263,21 @@ function StorySidepanelDialog({
                     </header>
 
                     {activeStory.cover_image_url && (
-                      <ClipReveal immediate direction="bottom" className="rounded-sm border border-[var(--border-hairline)]">
-                        <EditorialImage
-                          src={activeStory.cover_image_url}
-                          alt={activeStory.title}
-                          title={activeStory.title}
-                          priority
-                          aspectClass="aspect-[16/10]"
-                        />
-                      </ClipReveal>
+                      <motion.div
+                        layoutId={!prefersReducedMotion ? `cal-story-cover-${activeStory.id}` : undefined}
+                        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                      >
+                        <ClipReveal immediate direction="bottom" className="rounded-sm border border-[var(--border-hairline)]">
+                          <EditorialImage
+                            src={activeStory.cover_image_url}
+                            alt={activeStory.title}
+                            title={activeStory.title}
+                            priority
+                            revealStyle="curtain"
+                            aspectClass="aspect-[16/10]"
+                          />
+                        </ClipReveal>
+                      </motion.div>
                     )}
 
                     <StoryBlockRenderer blocks={activeStory.blocks} />

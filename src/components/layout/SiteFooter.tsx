@@ -71,7 +71,12 @@ export function SiteFooter({ onNavigate, footerNote }: SiteFooterProps) {
             <MagneticWrapper strength={3} className="rounded-sm">
               <button
                 type="button"
-                onClick={toggleTheme}
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = e.clientX > 0 ? e.clientX : rect.left + rect.width / 2;
+                  const y = e.clientY > 0 ? e.clientY : rect.top + rect.height / 2;
+                  toggleTheme({ x, y });
+                }}
                 aria-label={theme === 'dark' ? 'Ubah ke mode terang' : 'Ubah ke mode gelap'}
                 className="inline-flex items-center gap-2 border border-[var(--border-hairline)] min-h-[44px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-sm text-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:border-[#B99B69]/50 active:scale-95 transition-all cursor-pointer"
               >

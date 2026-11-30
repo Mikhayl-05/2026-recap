@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger);
 import type { Story, YearlyReflection } from '../../types/archive';
 import { DEMO_IMAGES } from '../../lib/seed/demoData';
 import { EditorialImage } from '../ui/EditorialImage';
@@ -44,10 +48,19 @@ interface YearlyReflectionPageProps {
   onNavigate: (path: string) => void;
 }
 
+function getChapterAtmosphereRgba(month: number): string {
+  if (month <= 3) return 'rgba(138, 162, 178, 0.14)'; // Q1: early frost mist
+  if (month <= 6) return 'rgba(185, 155, 105, 0.16)'; // Q2: warm spring brass
+  if (month <= 9) return 'rgba(176, 128, 79, 0.15)';  // Q3: terracotta summer
+  return 'rgba(201, 168, 109, 0.19)';                // Q4: luminous finale gold
+}
+
 export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) {
   const { prefersReducedMotion, scrollToElement } = useMotionSettings();
   const [data, setData] = useState<TheYearPayload | null>(null);
   const [activeChapterMonth, setActiveChapterMonth] = useState<number>(1);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const heroScrollProgressRef = useRef<number>(0);
 
   useEffect(() => {
     fetchApiJsonWithFallback<TheYearPayload>('/api/public/the-year', getFallbackTheYear)
@@ -88,6 +101,49 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
     return () => observer.disconnect();
   }, [data]);
 
+  useEffect(() => {
+    if (!data || prefersReducedMotion || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: '.yearly-hero-section',
+        start: 'top top',
+        end: 'bottom top',
+        scrub: 0.4,
+        onUpdate: (self) => {
+          heroScrollProgressRef.current = self.progress;
+        },
+      });
+
+      gsap.to('.yearly-hero-content', {
+        y: 38,
+        opacity: 0.3,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.yearly-hero-section',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+
+      ScrollTrigger.create({
+        trigger: '.yearly-chapters-section',
+        start: 'top 75%',
+        end: 'bottom 25%',
+        scrub: 0.6,
+        onUpdate: (self) => {
+          const section = pageRef.current?.querySelector<HTMLElement>('.yearly-chapters-section');
+          if (section) {
+            section.style.setProperty('--chapter-aura-y', `${Math.round(18 + self.progress * 64)}%`);
+          }
+        },
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, [data, prefersReducedMotion]);
+
   if (!data) {
     return (
       <div className="bg-[#171916] min-h-screen px-6 py-24 text-[#F4F0E7]">
@@ -104,11 +160,12 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
   const memorableChapter = chapters.find((c) => c.key === 'memorable');
   const achievementsChapter = chapters.find((c) => c.key === 'achievements');
   const challengesChapter = chapters.find((c) => c.key === 'challenges');
+  const chapterAuraColor = getChapterAtmosphereRgba(activeChapterMonth);
 
   return (
-    <div className="dark bg-[#171916] text-[#F4F0E7] min-h-screen">
-      {/* 1. Opening: 2026 with subtle parallax + interactive 3D Brass Astrolabe + ambient starlight */}
-      <section className="relative min-h-[68dvh] sm:min-h-[78vh] flex items-center justify-center px-4 sm:px-6 py-14 sm:py-20 overflow-hidden">
+    <div ref={pageRef} className="dark bg-[#171916] text-[#F4F0E7] min-h-screen">
+      {/* 1. Opening: 2026 with subtle parallax + GSAP ScrollTrigger-synced 3D Brass Astrolabe */}
+      <section className="yearly-hero-section relative min-h-[68dvh] sm:min-h-[78vh] flex items-center justify-center px-4 sm:px-6 py-14 sm:py-20 overflow-hidden">
         <ParallaxFrame offsetY={36} scaleRange={[1.05, 1.0]} className="absolute inset-0 opacity-32 pointer-events-none">
           <img
             src={yr?.cover_image_url || DEMO_IMAGES.finale}
@@ -130,9 +187,10 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
           className="absolute inset-0 z-[2] flex items-center justify-center"
           interactive
           opacity={0.5}
+          scrollProgressRef={heroScrollProgressRef}
         />
 
-        <div className="relative z-10 max-w-3xl text-center space-y-5 sm:space-y-6">
+        <div className="yearly-hero-content relative z-10 max-w-3xl text-center space-y-5 sm:space-y-6">
           <BlurFadeReveal immediate>
             <ScrambleText
               text="01 · PEMBUKAAN 2026"
@@ -202,35 +260,48 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
         </div>
       </nav>
 
-      {/* 2. Twelve Chapters */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-20 space-y-8 sm:space-y-12">
-        <BlurFadeReveal className="space-y-2 border-b border-[#F4F0E7]/12 pb-6">
-          <ScrambleText
-            text="02 · DUA BELAS BABAK"
-            durationMs={550}
-            className="font-mono-meta text-xs tracking-widest text-[#B99B69]"
-          />
-          <ScrollKineticText shiftX={20}>
-            <h2 className="font-editorial text-3xl md:text-5xl font-medium">Perjalanan Bulan demi Bulan</h2>
-          </ScrollKineticText>
-        </BlurFadeReveal>
+      {/* 2. Twelve Chapters with Scroll-Driven Atmospheric Crossfade */}
+      <section className="yearly-chapters-section relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 transition-all duration-1000 ease-out"
+          style={{
+            background: `radial-gradient(720px circle at 50% var(--chapter-aura-y, 30%), ${chapterAuraColor}, transparent 70%)`,
+          }}
+        />
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-20 space-y-8 sm:space-y-12">
+          <BlurFadeReveal className="space-y-2 border-b border-[#F4F0E7]/12 pb-6">
+            <ScrambleText
+              text="02 · DUA BELAS BABAK"
+              durationMs={550}
+              className="font-mono-meta text-xs tracking-widest text-[#B99B69]"
+            />
+            <ScrollKineticText shiftX={20}>
+              <h2 className="font-editorial text-3xl md:text-5xl font-medium">Perjalanan Bulan demi Bulan</h2>
+            </ScrollKineticText>
+          </BlurFadeReveal>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.months.map((m, idx) => (
-            <motion.div
-              id={`chapter-month-${m.month}`}
-              key={m.month}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.45, delay: (idx % 3) * 0.06, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <TiltSpotlightCard
-                cursorLabel="Buka"
-                maxTilt={3.2}
-                spotlightColor="rgba(185, 155, 105, 0.16)"
-                className="group h-full border border-[#F4F0E7]/12 bg-[#292B26]/45 rounded-sm overflow-hidden flex flex-col justify-between hover:border-[#B99B69]/55 transition-colors"
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {data.months.map((m, idx) => (
+              <motion.div
+                id={`chapter-month-${m.month}`}
+                key={m.month}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.45, delay: (idx % 3) * 0.06, ease: [0.16, 1, 0.3, 1] }}
               >
+                <TiltSpotlightCard
+                  cursorLabel="Buka"
+                  maxTilt={3.2}
+                  spotlightColor="rgba(185, 155, 105, 0.16)"
+                  className={cn(
+                    'group h-full border bg-[#292B26]/45 rounded-sm overflow-hidden flex flex-col justify-between transition-all duration-500 hover:border-[#B99B69]/55',
+                    activeChapterMonth === m.month
+                      ? 'border-[#B99B69]/55 shadow-[0_12px_36px_-18px_rgba(185,155,105,0.4)]'
+                      : 'border-[#F4F0E7]/12'
+                  )}
+                >
                 <div>
                   <EditorialImage
                     src={m.cover_image_url}
@@ -269,6 +340,7 @@ export function YearlyReflectionPage({ onNavigate }: YearlyReflectionPageProps) 
               </TiltSpotlightCard>
             </motion.div>
           ))}
+        </div>
         </div>
       </section>
 

@@ -420,6 +420,7 @@ export function YearOverviewPage({ onNavigate }: YearOverviewPageProps) {
                           src={story.cover_image_url}
                           alt={story.title}
                           title={story.title}
+                          revealStyle="aperture"
                           aspectClass="aspect-[16/9]"
                           imgClassName="grayscale-[15%] group-hover:grayscale-0 transition-all duration-700 group-hover:scale-105"
                         />

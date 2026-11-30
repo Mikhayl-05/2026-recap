@@ -99,7 +99,11 @@ interface StoryBlockRendererProps {
 
 export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererProps) {
   const { prefersReducedMotion } = useMotionSettings();
-  const [lightbox, setLightbox] = useState<{ items: GalleryItem[]; index: number } | null>(null);
+  const [lightbox, setLightbox] = useState<{
+    items: GalleryItem[];
+    index: number;
+    direction: 1 | -1;
+  } | null>(null);
 
   useEffect(() => {
     if (!lightbox) return;
@@ -107,12 +111,14 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
       if (e.key === 'Escape') setLightbox(null);
       if (e.key === 'ArrowLeft' && lightbox.items.length > 1) {
         setLightbox((prev) =>
-          prev ? { ...prev, index: (prev.index - 1 + prev.items.length) % prev.items.length } : null
+          prev
+            ? { ...prev, index: (prev.index - 1 + prev.items.length) % prev.items.length, direction: -1 }
+            : null
         );
       }
       if (e.key === 'ArrowRight' && lightbox.items.length > 1) {
         setLightbox((prev) =>
-          prev ? { ...prev, index: (prev.index + 1) % prev.items.length } : null
+          prev ? { ...prev, index: (prev.index + 1) % prev.items.length, direction: 1 } : null
         );
       }
     };
@@ -199,6 +205,7 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                         setLightbox({
                           items: [{ url: src, caption: block.content.caption, alt: block.content.alt }],
                           index: 0,
+                          direction: 1,
                         })
                       }
                       className="block w-full text-left cursor-zoom-in group"
@@ -209,6 +216,7 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                         alt={block.content.alt || 'Gambar cerita'}
                         title={block.content.caption}
                         aspectClass={aspect}
+                        revealStyle="curtain"
                         className="rounded-sm border border-[var(--border-hairline)]"
                         imgClassName="transition-transform duration-600 group-hover:scale-[1.03]"
                       />
@@ -242,7 +250,7 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                           type="button"
                           data-cursor="Perbesar"
                           whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-                          onClick={() => setLightbox({ items, index: idx })}
+                          onClick={() => setLightbox({ items, index: idx, direction: 1 })}
                           className="group text-left cursor-zoom-in space-y-1.5"
                         >
                           <EditorialImage
@@ -250,6 +258,7 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                             alt={item.alt || item.caption || `Foto galeri ${idx + 1}`}
                             title={item.caption}
                             aspectClass="aspect-[4/3]"
+                            revealStyle="aperture"
                             className="rounded-sm border border-[var(--border-hairline)] group-hover:border-[#B99B69]/55 transition-colors"
                             imgClassName="transition-transform duration-500 group-hover:scale-[1.04]"
                           />
@@ -536,7 +545,13 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                   onClick={(e) => {
                     e.stopPropagation();
                     setLightbox((prev) =>
-                      prev ? { ...prev, index: (prev.index - 1 + prev.items.length) % prev.items.length } : null
+                      prev
+                        ? {
+                            ...prev,
+                            index: (prev.index - 1 + prev.items.length) % prev.items.length,
+                            direction: -1,
+                          }
+                        : null
                     );
                   }}
                   className="absolute left-3 sm:left-4 bottom-5 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-sm bg-[#171916]/75 border border-[#F4F0E7]/20 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
@@ -549,7 +564,9 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                   onClick={(e) => {
                     e.stopPropagation();
                     setLightbox((prev) =>
-                      prev ? { ...prev, index: (prev.index + 1) % prev.items.length } : null
+                      prev
+                        ? { ...prev, index: (prev.index + 1) % prev.items.length, direction: 1 }
+                        : null
                     );
                   }}
                   className="absolute right-3 sm:right-4 bottom-5 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-sm bg-[#171916]/75 border border-[#F4F0E7]/20 text-[#F4F0E7] hover:text-[#B99B69] transition-colors cursor-pointer"
@@ -559,13 +576,36 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
               </>
             )}
 
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="wait" custom={lightbox.direction}>
               <motion.div
                 key={lightbox.items[lightbox.index]?.url}
-                initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.98 }}
-                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                custom={lightbox.direction}
+                initial={
+                  prefersReducedMotion
+                    ? false
+                    : {
+                        opacity: 0,
+                        x: lightbox.direction * 38,
+                        scale: 0.96,
+                        clipPath: 'inset(6% 6% 6% 6%)',
+                      }
+                }
+                animate={{
+                  opacity: 1,
+                  x: 0,
+                  scale: 1,
+                  clipPath: 'inset(0% 0% 0% 0%)',
+                }}
+                exit={
+                  prefersReducedMotion
+                    ? undefined
+                    : {
+                        opacity: 0,
+                        x: -lightbox.direction * 32,
+                        scale: 0.97,
+                      }
+                }
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                 className="max-w-5xl max-h-[82dvh] flex flex-col items-center gap-3 pb-12 sm:pb-0"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -573,7 +613,7 @@ export function StoryBlockRenderer({ blocks, shareToken }: StoryBlockRendererPro
                   src={lightbox.items[lightbox.index]?.url}
                   alt={lightbox.items[lightbox.index]?.alt || 'Foto arsip'}
                   referrerPolicy="no-referrer"
-                  className="max-h-[70dvh] w-auto max-w-full object-contain rounded-sm"
+                  className="max-h-[70dvh] w-auto max-w-full object-contain rounded-sm border border-[#B99B69]/25 shadow-2xl"
                 />
                 {lightbox.items[lightbox.index]?.caption && (
                   <p className="font-editorial text-sm sm:text-base italic text-[#E7DFD0] text-center px-2">

@@ -1,5 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Profile, ThemePreference } from '../types/archive';
+
+interface ThemeToggleOrigin {
+  x?: number;
+  y?: number;
+}
 
 interface AuthStatusResponse {
   authenticated: boolean;
@@ -13,7 +19,7 @@ interface ArchiveContextValue {
   theme: 'light' | 'dark';
   themePreference: ThemePreference;
   setTheme: (next: 'light' | 'dark') => void;
-  toggleTheme: () => void;
+  toggleTheme: (origin?: ThemeToggleOrigin) => void;
   applyRouteDefaultTheme: (routeTheme: 'light' | 'dark') => void;
   authToken: string | null;
   authStatus: AuthStatusResponse | null;
@@ -47,12 +53,42 @@ export function ArchiveProvider({ children }: { children: React.ReactNode }) {
     setManualTheme(next);
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setManualTheme((prev) => {
-      const current = prev ?? routeTheme;
-      return current === 'dark' ? 'light' : 'dark';
-    });
-  }, [routeTheme]);
+  const toggleTheme = useCallback(
+    (origin?: ThemeToggleOrigin) => {
+      const nextTheme: 'light' | 'dark' = activeTheme === 'dark' ? 'light' : 'dark';
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const docWithTransition = document as Document & {
+        startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+      };
+
+      if (prefersReduced || typeof docWithTransition.startViewTransition !== 'function') {
+        setManualTheme(nextTheme);
+        return;
+      }
+
+      const x = typeof origin?.x === 'number' && origin.x > 0 ? origin.x : window.innerWidth / 2;
+      const y = typeof origin?.y === 'number' && origin.y > 0 ? origin.y : window.innerHeight / 2;
+      const maxRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+
+      const root = document.documentElement;
+      root.style.setProperty('--vt-x', `${x}px`);
+      root.style.setProperty('--vt-y', `${y}px`);
+      root.style.setProperty('--vt-r', `${Math.ceil(maxRadius)}px`);
+
+      docWithTransition.startViewTransition(() => {
+        flushSync(() => {
+          setManualTheme(nextTheme);
+        });
+        root.classList.toggle('dark', nextTheme === 'dark');
+      });
+    },
+    [activeTheme]
+  );
 
   const applyRouteDefaultTheme = useCallback((nextRouteTheme: 'light' | 'dark') => {
     setRouteTheme(nextRouteTheme);

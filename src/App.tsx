@@ -1,4 +1,5 @@
 import React, { Component, useCallback, useEffect, useState } from 'react';
+import { LayoutGroup } from 'motion/react';
 import { ArchiveProvider, useArchiveSession } from './hooks/useArchiveSession';
 import { SiteHeader } from './components/layout/SiteHeader';
 import { SiteFooter } from './components/layout/SiteFooter';
@@ -218,8 +219,10 @@ export default function App() {
     <AppErrorBoundary>
       <MotionProvider>
         <ArchiveProvider>
-          <EditorialCursor />
-          <RouterShell />
+          <LayoutGroup>
+            <EditorialCursor />
+            <RouterShell />
+          </LayoutGroup>
         </ArchiveProvider>
       </MotionProvider>
     </AppErrorBoundary>

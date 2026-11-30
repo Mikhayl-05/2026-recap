@@ -473,17 +473,30 @@ export function CalendarExplorerPage({
       {loading ? (
         <div className="h-[520px] bg-[var(--bg-surface)] animate-pulse rounded-sm" />
       ) : (
-        <AnimatePresence mode="wait">
-          {/* MONTH VIEW (Monday - Sunday): Mobile Compact Matrix + Selected-Day Card (< md) & Full Desktop Grid (>= md) */}
-          {viewMode === 'month' && (
-            <motion.div
-              key={`month-view-${month}`}
-              initial={prefersReducedMotion ? false : { opacity: 0, x: monthDirection * 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, x: -monthDirection * 20 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-4"
-            >
+        <div className="[perspective:1400px]">
+          <AnimatePresence mode="wait">
+            {/* MONTH VIEW (Monday - Sunday): Mobile Compact Matrix + Selected-Day Card (< md) & Full Desktop Grid (>= md) */}
+            {viewMode === 'month' && (
+              <motion.div
+                key={`month-view-${month}`}
+                style={{
+                  transformOrigin: monthDirection >= 0 ? 'left center' : 'right center',
+                  transformStyle: 'preserve-3d',
+                }}
+                initial={
+                  prefersReducedMotion
+                    ? false
+                    : { opacity: 0, rotateY: monthDirection * 10, x: monthDirection * 24, scale: 0.985 }
+                }
+                animate={{ opacity: 1, rotateY: 0, x: 0, scale: 1 }}
+                exit={
+                  prefersReducedMotion
+                    ? undefined
+                    : { opacity: 0, rotateY: -monthDirection * 10, x: -monthDirection * 24, scale: 0.985 }
+                }
+                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-4"
+              >
               {/* MOBILE COMPACT MONTH MATRIX (< md) */}
               <div className="md:hidden space-y-4">
                 <div className="border border-[var(--border-hairline)] bg-[var(--bg-elevated)] rounded-sm overflow-hidden">
@@ -606,25 +619,47 @@ export function CalendarExplorerPage({
 
                   {mobilePreviewStories.length > 0 ? (
                     <div className="space-y-2">
-                      {mobilePreviewStories.map((st) => (
-                        <button
-                          key={st.id}
-                          type="button"
-                          onClick={() => openStoryDirectly(mobilePreviewDate, st)}
-                          className="w-full min-h-[48px] p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] rounded-sm flex items-center justify-between gap-3 text-left hover:border-[#B99B69] transition-colors cursor-pointer"
-                        >
-                          <div className="min-w-0 space-y-0.5">
-                            {st.category_name && (
-                              <p className="font-mono-meta text-[10px] text-[#B99B69]">{st.category_name}</p>
-                            )}
-                            <p className="font-editorial text-lg font-medium truncate">{st.title}</p>
-                            {st.subtitle && (
-                              <p className="text-xs text-[var(--text-secondary)] line-clamp-1">{st.subtitle}</p>
-                            )}
-                          </div>
-                          <ArrowRight className="h-4 w-4 shrink-0 text-[#B99B69]" />
-                        </button>
-                      ))}
+                      {mobilePreviewStories.map((st) => {
+                        const isMorphingThis = panelOpen && activeStory?.id === st.id;
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => openStoryDirectly(mobilePreviewDate, st)}
+                            className="w-full min-h-[48px] p-3 border border-[var(--border-hairline)] bg-[var(--bg-canvas)] rounded-sm flex items-center justify-between gap-3 text-left hover:border-[#B99B69] transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              {st.cover_image_url && (
+                                <motion.div
+                                  layoutId={!prefersReducedMotion && !isMorphingThis ? `cal-story-cover-${st.id}` : undefined}
+                                  className="h-12 w-16 shrink-0 rounded-xs overflow-hidden border border-[var(--border-hairline)]"
+                                >
+                                  <EditorialImage
+                                    src={st.cover_image_url}
+                                    alt={st.title}
+                                    aspectClass="h-full w-full"
+                                  />
+                                </motion.div>
+                              )}
+                              <div className="min-w-0 space-y-0.5 flex-1">
+                                {st.category_name && (
+                                  <p className="font-mono-meta text-[10px] text-[#B99B69]">{st.category_name}</p>
+                                )}
+                                <motion.p
+                                  layoutId={!prefersReducedMotion && !isMorphingThis ? `cal-story-title-${st.id}` : undefined}
+                                  className="font-editorial text-lg font-medium truncate"
+                                >
+                                  {st.title}
+                                </motion.p>
+                                {st.subtitle && (
+                                  <p className="text-xs text-[var(--text-secondary)] line-clamp-1">{st.subtitle}</p>
+                                )}
+                              </div>
+                            </div>
+                            <ArrowRight className="h-4 w-4 shrink-0 text-[#B99B69]" />
+                          </button>
+                        );
+                      })}
                     </div>
                   ) : (
                     <p className="text-xs text-[var(--text-muted)] py-1">
@@ -666,7 +701,13 @@ export function CalendarExplorerPage({
 
                 <div className="relative z-10 divide-y divide-[var(--border-hairline)]">
                   {weeks.map((week, wIdx) => (
-                    <div key={wIdx} className="grid grid-cols-7 divide-x divide-[var(--border-hairline)]">
+                    <motion.div
+                      key={`desk-wk-${month}-${wIdx}`}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.28, delay: wIdx * 0.04, ease: [0.16, 1, 0.3, 1] }}
+                      className="grid grid-cols-7 divide-x divide-[var(--border-hairline)]"
+                    >
                       {week.map((cell, cIdx) => {
                         if (!cell.date || !cell.dayNumber) {
                           return (
@@ -747,7 +788,7 @@ export function CalendarExplorerPage({
                           </motion.button>
                         );
                       })}
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </div>
@@ -919,9 +960,12 @@ export function CalendarExplorerPage({
                           </>
                         )}
                       </div>
-                      <h3 className="font-editorial text-2xl font-medium group-hover:text-[#B99B69] transition-colors">
+                      <motion.h3
+                        layoutId={!prefersReducedMotion && !(panelOpen && activeStory?.id === st.id) ? `cal-story-title-${st.id}` : undefined}
+                        className="font-editorial text-2xl font-medium group-hover:text-[#B99B69] transition-colors"
+                      >
                         {st.title}
-                      </h3>
+                      </motion.h3>
                       {st.subtitle && <p className="text-sm text-[var(--text-secondary)]">{st.subtitle}</p>}
                     </div>
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B99B69] shrink-0 transition-transform group-hover:translate-x-1.5">
@@ -955,6 +999,7 @@ export function CalendarExplorerPage({
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       )}
 
       {/* Cinematic Story Sidepanel */}

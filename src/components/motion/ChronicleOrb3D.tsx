@@ -1,3 +1,4 @@
+import type { MutableRefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -8,6 +9,7 @@ interface ChronicleOrb3DProps {
   className?: string;
   interactive?: boolean;
   opacity?: number;
+  scrollProgressRef?: MutableRefObject<number>;
 }
 
 function AstrolabeFallback({ className }: { className?: string }) {
@@ -40,6 +42,7 @@ export function ChronicleOrb3D({
   className,
   interactive = true,
   opacity = 0.78,
+  scrollProgressRef,
 }: ChronicleOrb3DProps) {
   const { prefersReducedMotion, isFinePointer } = useMotionSettings();
   const mountRef = useRef<HTMLDivElement>(null);
@@ -307,7 +310,8 @@ export function ChronicleOrb3D({
       prevMs = nowMs;
 
       spinImpulse = THREE.MathUtils.damp(spinImpulse, 0, 2.8, delta);
-      const boost = 1 + spinImpulse * 2.2;
+      const extProgress = scrollProgressRef ? scrollProgressRef.current : 0;
+      const boost = 1 + spinImpulse * 2.2 + extProgress * 0.85;
 
       outerRing.rotation.z += delta * 0.14 * boost;
       constellationNodes.rotation.z -= delta * 0.08 * boost;
@@ -321,12 +325,13 @@ export function ChronicleOrb3D({
       prismWire.rotation.y -= delta * 0.25 * boost;
       dust.rotation.y += delta * 0.06;
 
-      coreLight.intensity = 1.2 + Math.sin(elapsed * 1.8) * 0.35 + spinImpulse * 1.4;
+      coreLight.intensity = 1.2 + Math.sin(elapsed * 1.8) * 0.35 + spinImpulse * 1.4 + extProgress * 0.6;
       _tmpVec.set(1, 1, 1).multiplyScalar(1 + spinImpulse * 0.04);
       prismWire.scale.copy(_tmpVec);
 
-      rootGroup.rotation.x = THREE.MathUtils.damp(rootGroup.rotation.x, targetRotX + scrollFactor * 0.25, 4, delta);
-      rootGroup.rotation.y = THREE.MathUtils.damp(rootGroup.rotation.y, targetRotY + scrollFactor * 0.45, 4, delta);
+      const combinedScroll = scrollFactor + extProgress * 1.35;
+      rootGroup.rotation.x = THREE.MathUtils.damp(rootGroup.rotation.x, targetRotX + combinedScroll * 0.28, 4, delta);
+      rootGroup.rotation.y = THREE.MathUtils.damp(rootGroup.rotation.y, targetRotY + combinedScroll * 0.52, 4, delta);
 
       renderer.render(scene, camera);
 
